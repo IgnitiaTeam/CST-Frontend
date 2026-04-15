@@ -1,0 +1,530 @@
+<!-- home.component.html -->
+
+<!-- Hero Section -->
+<section class="hero-section">
+  <div class="background-slider">
+    @for (media of backgroundMedia; track media.src; let i = $index) {
+      @if (media.type === 'video') {
+        <div class="bg-slide video-slide" [class.active]="i === currentSlide" [attr.data-index]="i">
+          <video [src]="media.src" autoplay muted loop playsinline preload="auto"
+            [style.object-fit]="'cover'" [style.width.%]="100" [style.height.%]="100"></video>
+        </div>
+      } @else {
+        <div class="bg-slide image-slide" [class.active]="i === currentSlide"
+          [attr.data-index]="i" [style.background-image]="'url(' + media.src + ')'"></div>
+      }
+    }
+  </div>
+  <div class="gradient-overlay"></div>
+  <div class="stars-container" id="starsContainer"></div>
+
+  <div class="hero-content">
+    <h1 class="hero-title">
+      Indira Gandhi<br>
+      <span class="gradient-text">Planetarium</span>
+    </h1>
+    <p class="hero-subtitle">Council of Science and Technology, U.P.</p>
+    <p class="hero-description">Explore the cosmos and unlock the mysteries of the universe. Book your immersive planetarium experience today.</p>
+    <div class="hero-buttons">
+      <button class="btn-primary" (click)="scrollToSection('shows')">Book Your Show →</button>
+      <button class="btn-secondary" (click)="scrollToSection('about')">Learn More</button>
+    </div>
+  </div>
+
+  <div class="scroll-indicator">
+    <div class="scroll-mouse"><div class="scroll-dot"></div></div>
+    <span class="scroll-text">SCROLL</span>
+  </div>
+</section>
+
+<!-- Family ID Popup -->
+@if (showWelcomePopup && activeNotification) {
+  <div class="modal-overlay-family" (click)="closeWelcomePopup()">
+    <div class="popup-card-family" (click)="$event.stopPropagation()">
+      <button class="popup-close-family" (click)="closeWelcomePopup()">×</button>
+
+      <div class="popup-header-family">
+        <!-- <div class="family-id-logo">
+          <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" width="90" height="90">
+            <image href="assets/cstlogo.png"
+                   x="0" y="0" width="100" height="100"
+                   preserveAspectRatio="xMidYMid meet" />
+            <text x="50" y="92" font-size="10" fill="#4caf50" text-anchor="middle" font-weight="bold">
+              CST Notification
+            </text>
+          </svg>
+        </div> -->
+
+        <!-- Keep header text fixed OR make it dynamic later -->
+        <div class="popup-title-hindi">Council of Science & Technology, Lucknow, UP</div>
+        <div class="popup-tagline">notification</div>
+        <!-- <div class="popup-subtitle-family">"लोक कल्याणकारी योजनाओं के माध्यम से आर्थिक एवं सामाजिक उन्नति"</div> -->
+      </div>
+
+      <div class="popup-body-family" >
+        <!-- Dynamic description from backend -->
+        @let bullets = getNotificationBullets(activeNotification.description);
+
+@if (bullets.length > 1) {
+  <ul class="english-text notification-bullets" (click)="openNotificationDocument()" style="cursor: pointer;">
+    @for (b of bullets; track $index) {
+      <li>{{ b }}</li>
+    }
+  </ul>
+} @else {
+  <p class="english-text" (click)="openNotificationDocument()" style="cursor: pointer;">
+    {{ activeNotification.description }}
+  </p>
+}
+
+        <!-- Open PDF in new tab from backend documentLink -->
+        <!-- @if (activeNotification.documentLink) {
+          <p class="english-text" style="margin-top: 10px;">
+            <a class="portal-link"
+               href="javascript:void(0)"
+               (click)="openNotificationDocument()">
+              Click here to open document
+            </a>
+          </p>
+        } -->
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ==================== OUR SHOWS SECTION ==================== -->
+<section class="shows-section" id="shows">
+  <div class="container">
+    <div class="section-header">
+      <h2 class="section-title">Our <span class="purple-text">Shows</span></h2>
+      <p class="section-desc">Shows at Indira Gandhi Planetarium</p>
+    </div>
+
+    <div class="shows-carousel-wrapper">
+      <button class="carousel-nav-btn carousel-prev" (click)="prevShows()"
+        [disabled]="showsPrevDisabled" [class.disabled]="showsPrevDisabled">‹</button>
+      <div class="shows-carousel-viewport" #carouselViewport>
+        <div class="shows-carousel-track" [style.transform]="getCarouselTransform()">
+          @for (show of shows; track show.id; let i = $index) {
+            <div class="show-card" [style.width]="getCardWidth()" [attr.data-index]="i">
+              <div class="show-badges-row">
+                <span class="show-badge show-badge-type" [class.badge-3d]="show.type==='3D'" [class.badge-2d]="show.type==='2D'">{{ show.type }}</span>
+                <span class="show-badge show-badge-lang" [class.badge-hindi]="show.language==='हिंदी'" [class.badge-en]="show.language==='EN'">{{ show.language }}</span>
+              </div>
+              <div class="show-image-wrapper">
+                <img [src]="show.image" [alt]="show.title" class="show-image" loading="lazy">
+                <div class="show-overlay" [ngClass]="show.gradient"></div>
+                <div class="show-duration"><span class="duration-clock">⏱</span> {{ show.duration }}</div>
+              </div>
+              <div class="show-content">
+                <h3 class="show-title">{{ show.title }}</h3>
+                <p class="show-desc">{{ show.description }}</p>
+                <div class="show-card-buttons">
+                  <button class="show-btn-outline"
+        (click)="openDetails(show); $event.stopPropagation()">
+  View Details
+</button>
+                  <button class="show-btn-book" (click)="bookShow(show); $event.stopPropagation()">Book Now</button>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+      <button class="carousel-nav-btn carousel-next" (click)="nextShows()"
+        [disabled]="showsNextDisabled" [class.disabled]="showsNextDisabled">›</button>
+    </div>
+
+    <div class="carousel-dots">
+      @for (dot of carouselDots; track dot) {
+        <button class="carousel-dot" [class.active]="dot === showsCarouselIndex" (click)="goToSlide(dot)"></button>
+      }
+    </div>
+  </div>
+</section>
+<div class="custom-modal-backdrop" *ngIf="selectedShow" (click)="closeModal()">
+  <div class="custom-modal" (click)="$event.stopPropagation()">
+
+    <div class="modal-header">
+      <h2>{{ selectedShow.title }}</h2>
+      <span class="close-btn" (click)="closeModal()">✖</span>
+    </div>
+
+    <div class="modal-body">
+      <p>{{ selectedShow.description }}</p>
+    </div>
+
+    <!-- <div class="modal-footer">
+      <button class="show-btn-book" (click)="bookShow(selectedShow)">
+        Book Now
+      </button>
+    </div> -->
+
+  </div>
+</div>
+
+<!-- ==================== SPECIAL BOOKING SECTION ==================== -->
+<section class="special-booking-section">
+  <div class="container">
+    <div class="section-header">
+      <span class="badge-special"><span>⭐</span> EXCLUSIVE EXPERIENCE</span>
+      <h2 class="section-title">Special <span class="purple-text">Booking Request</span></h2>
+      <p class="section-desc">Request for arranging a special show for a group under the following circumstances, subjected to approval.</p>
+    </div>
+
+    <div class="special-points-wrap">
+      <p class="special-points-intro">A special show may be arranged under any of the following circumstances:</p>
+      <div class="special-points-list">
+        <div class="special-point-item">
+          <div class="special-point-num special-point-blue">1</div>
+          <div class="special-point-body">
+            <span class="special-point-icon">🗓️</span>
+            <div>
+              <div class="special-point-title">Holiday / Off-Time Show</div>
+              <div class="special-point-desc">Show is to be arranged on holidays or at a time different from the normal show timings.</div>
+            </div>
+          </div>
+        </div>
+        <div class="special-point-item">
+          <div class="special-point-num special-point-purple">2</div>
+          <div class="special-point-body">
+            <span class="special-point-icon">🎖️</span>
+            <div>
+              <div class="special-point-title">VIP / VVIP or Closed Group</div>
+              <div class="special-point-desc">Full show is booked exclusively for a VIP / VVIP dignitary or a closed private group.</div>
+            </div>
+          </div>
+        </div>
+        <div class="special-point-item">
+          <div class="special-point-num special-point-orange">3</div>
+          <div class="special-point-body">
+            <span class="special-point-icon">🎁</span>
+            <div>
+              <div class="special-point-title">Complimentary / Special Discount</div>
+              <div class="special-point-desc">Complimentary show or special discount is to be obtained for eligible groups or events.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="special-points-note">⚠️ All special show requests are subject to approval by the competent authority.</p>
+    </div>
+
+    <div class="special-cta-section">
+      <button class="special-cta-button" (click)="openSpecialBookingModal()">
+        <span>📋</span> Apply for Special Show
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- Special Booking Modal -->
+@if (isSpecialBookingModalOpen) {
+  <div class="special-modal-overlay" (click)="closeSpecialBookingModal()">
+    <div class="special-modal-content" (click)="$event.stopPropagation()">
+
+      <!-- Modal Header -->
+      <div class="special-modal-header">
+        <div>
+          <h3 class="special-modal-title">Special Show Application</h3>
+          <p class="special-modal-subtitle">Fill in the details below and our team will review your request.</p>
+        </div>
+        <button class="special-close-btn" (click)="closeSpecialBookingModal()">×</button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="special-modal-body">
+        <div class="special-form-grid">
+
+          <!-- Group Type -->
+          <div class="special-form-group">
+            <label class="special-form-label">Group Type <span class="required">*</span></label>
+            <select class="special-form-select" [(ngModel)]="bookingFormData.groupType">
+              <option value="">— Select Group Type —</option>
+              <option *ngFor="let type of bookingTypes" [value]="getBookingTypeValue(type)">
+                {{ getBookingTypeLabel(type) }}
+              </option>
+            </select>
+          </div>
+
+          <!-- Organization Name -->
+          <div class="special-form-group">
+            <label class="special-form-label">School Or Organization Name <span class="required">*</span></label>
+            <input type="text" class="special-form-input" placeholder="Enter organization name"
+                   [(ngModel)]="bookingFormData.organizationName" />
+          </div>
+
+          <!-- Contact Person -->
+          <div class="special-form-group">
+            <label class="special-form-label">Contact Person <span class="required">*</span></label>
+            <input type="text" class="special-form-input" placeholder="Enter contact person name"
+                   [(ngModel)]="bookingFormData.contactPerson" />
+          </div>
+
+          <!-- Email -->
+          <div class="special-form-group">
+            <label class="special-form-label">Email <span class="required">*</span></label>
+            <input type="email" class="special-form-input" placeholder="Enter email address"
+                   [(ngModel)]="bookingFormData.email" />
+          </div>
+
+          <!-- Mobile -->
+          <div class="special-form-group">
+            <label class="special-form-label">Mobile <span class="required">*</span></label>
+            <input type="tel" class="special-form-input" placeholder="10-digit mobile number"
+                   [(ngModel)]="bookingFormData.mobile" maxlength="10" pattern="[0-9]{10}" />
+          </div>
+
+          <!-- ID Type -->
+          <div class="special-form-group">
+            <label class="special-form-label">ID Type <span class="required">*</span></label>
+            <select class="special-form-select" [(ngModel)]="bookingFormData.idType">
+              <option value="">Select ID</option>
+              <option *ngFor="let type of idTypes" [value]="type.id">{{ type.type }}</option>
+            </select>
+          </div>
+          <!-- Select Show -->
+          <div class="special-form-group">
+            <label class="special-form-label">Select Show <span class="required">*</span></label>
+            <select class="special-form-select" [(ngModel)]="bookingFormData.showName"
+                    (ngModelChange)="onShowSelected($event)">
+              <option value="">— Select a Show —</option>
+              <option *ngFor="let show of splshows" [value]="show.id">{{ show.title }}</option>
+            </select>
+          </div>
+
+          <!-- Show Type (auto-filled, still editable) -->
+          <div class="special-form-group">
+            <label class="special-form-label">Show Type <span class="required">*</span></label>
+            <select class="special-form-select" [(ngModel)]="bookingFormData.showType" disabled>
+              <option *ngFor="let show of showTypes" [value]="show.type">{{ show.type }}</option>
+            </select>
+          </div>
+                    <!-- Language -->
+          <div class="special-form-group">
+            <label class="special-form-label">Language</label>
+            <select class="special-form-select" [(ngModel)]="bookingFormData.language" disabled>
+              <option *ngFor="let language of luanguages" [value]="language.type">{{ language.type }}</option>
+            </select>
+          </div>
+          <!-- Group Strength -->
+          <div class="special-form-group">
+            <label class="special-form-label">Group Strength <span class="required">*</span></label>
+            <input type="number" class="special-form-input" placeholder="Number of people"
+                   [(ngModel)]="bookingFormData.groupStrength" min="1" />
+          </div>
+
+          <!-- Preferred Date -->
+          <div class="special-form-group">
+            <label class="special-form-label">Preferred Date <span class="required">*</span></label>
+            <input type="date" class="special-form-input"
+                   [(ngModel)]="bookingFormData.preferredDate" [min]="getTodayDate()" />
+          </div>
+
+          <!-- Preferred Time -->
+          <div class="special-form-group">
+            <label class="special-form-label">Preferred Time <span class="required">*</span></label>
+            <select class="special-form-select" [(ngModel)]="bookingFormData.preferredTime">
+              <option value="">Select time</option>
+              <option *ngFor="let time of timeSlots" [value]="time.id">{{ formatTime(time.showTime) }}</option>
+            </select>
+          </div>
+
+
+
+
+
+          <!-- Address (full width) -->
+          <div class="special-form-group special-form-group-full">
+            <label class="special-form-label">Address <span class="required">*</span></label>
+            <textarea class="special-form-textarea"
+                      placeholder="Enter full address of organization / group"
+                      [(ngModel)]="bookingFormData.address" rows="2"></textarea>
+          </div>
+
+          <!-- Additional Remarks (full width) -->
+          <div class="special-form-group special-form-group-full">
+            <label class="special-form-label">Additional Remarks (Optional)</label>
+            <textarea class="special-form-textarea"
+                      placeholder="Any special requirements or additional information..."
+                      [(ngModel)]="bookingFormData.remarks" rows="2"></textarea>
+          </div>
+
+          <!-- Attach Document (full width) -->
+          <div class="special-form-group special-form-group-full">
+            <label class="special-form-label">
+  Attach Document <span class="required">*</span>
+</label>
+            <div class="special-file-upload-wrap">
+              <input
+                type="file"
+                id="specialDocUpload"
+                class="special-file-input-hidden"
+                accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                (change)="onDocumentSelected($event)"
+              />
+              <label for="specialDocUpload" class="special-file-upload-label">
+                <span class="special-file-icon">📎</span>
+                <span class="special-file-text">
+                  {{ attachedFile ? attachedFile.name : 'Click to attach a document' }}
+                </span>
+                <span class="special-file-hint">PDF, DOC, JPG, PNG (max 5 MB)</span>
+              </label>
+              <button
+                *ngIf="attachedFile"
+                class="special-file-remove-btn"
+                type="button"
+                (click)="removeAttachedFile()">
+                ✕ Remove
+              </button>
+            </div>
+            <div *ngIf="attachedFile" class="special-file-preview">
+              <span class="special-file-preview-icon">{{ getFileIcon(attachedFile.name) }}</span>
+              <span class="special-file-preview-name">{{ attachedFile.name }}</span>
+              <span class="special-file-preview-size">{{ getFileSizeStr(attachedFile.size) }}</span>
+            </div>
+          </div>
+
+        </div><!-- /special-form-grid -->
+
+        <!-- Form Actions -->
+        <div class="special-form-actions">
+          <button type="button" class="special-btn-cancel" (click)="closeSpecialBookingModal()">Cancel</button>
+          <button type="button" class="special-btn-submit" [disabled]="isSubmitting" (click)="handleSpecialBookingSubmit()">
+            {{ isSubmitting ? 'Submitting...' : 'Submit Application' }}
+          </button>
+        </div>
+
+      </div><!-- /special-modal-body -->
+    </div><!-- /special-modal-content -->
+  </div><!-- /special-modal-overlay -->
+}
+
+<!-- ==================== PLANETARIUMS CAROUSEL ==================== -->
+<section class="planetariums-carousel-section" id="about">
+  <div class="container">
+    <div class="section-header">
+      <h2 class="section-title">Our <span class="purple-text">Planetariums</span></h2>
+      <p class="section-desc">Explore premier planetariums across Uttar Pradesh</p>
+    </div>
+    <div class="shows-carousel-wrapper">
+      <button class="carousel-nav-btn carousel-prev" (click)="prevPlanetariums()"
+        [disabled]="planetariumsPrevDisabled" [class.disabled]="planetariumsPrevDisabled">‹</button>
+      <div class="shows-carousel-viewport">
+        <div class="shows-carousel-track" [style.transform]="getPlanetariumCarouselTransform()">
+          @for (p of planetariums; track p.id) {
+            <div class="planetarium-carousel-card" [style.width]="getPlanetariumCardWidth()"
+                 [class.pcard-is-closed]="p.status">
+
+              <div class="pcard-image-wrapper">
+                <img [src]="p.image" [alt]="p.name" class="pcard-image" loading="lazy">
+                <div class="pcard-image-overlay"></div>
+
+                <!-- Location badge — bottom left -->
+                <div class="pcard-location-badge" >
+                  <span>📍</span> {{ p.city }}
+                </div>
+
+                <!-- ✦ CLOSED badge — top right ✦ -->
+                @if (p.status=="I") {
+                  <div class="pcard-closed-badge">
+                    <span class="pcard-closed-dot"></span>
+                    Closed
+                  </div>
+                }
+
+                <!-- OPEN badge — top right for Indira Gandhi -->
+                @if (p.status=="A") {
+                  <div class="pcard-open-badge">
+                    <span class="pcard-open-dot"></span>
+                    Open
+                  </div>
+                }
+              </div>
+
+              <div class="pcard-content">
+                <h3 class="pcard-title">{{ p.name }}</h3>
+                <div class="pcard-meta">
+                  <span class="pcard-meta-item">📅 Est. {{ p.established }}</span>
+                  <span class="pcard-meta-dot">·</span>
+                  <span class="pcard-meta-item">🏛️ {{ p.city }}</span>
+                </div>
+                <p class="pcard-desc">{{ p.description }}</p>
+              </div>
+
+            </div>
+          }
+        </div>
+      </div>
+      <button class="carousel-nav-btn carousel-next" (click)="nextPlanetariums()"
+        [disabled]="planetariumsNextDisabled" [class.disabled]="planetariumsNextDisabled">›</button>
+    </div>
+    <div class="carousel-dots">
+      @for (dot of planetariumCarouselDots; track dot) {
+        <button class="carousel-dot" [class.active]="dot === planetariumsCarouselIndex" (click)="goToPlanetariumSlide(dot)"></button>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- Visitor Info Section -->
+<section class="visitor-info-section" id="visitor-info">
+  <div class="container">
+    <div class="section-header">
+      <h2 class="section-title">Indira Gandhi <span class="purple-text">Planetarium</span></h2>
+      <p class="section-desc">Plan your visit with ease</p>
+    </div>
+    <div class="visitor-cards-grid">
+      <div class="visitor-card">
+        <div class="visitor-icon orange-icon">🎫</div>
+        <h3 class="visitor-title">Ticket Prices</h3>
+        <div class="price-rows">
+          <div class="price-row"><span class="price-label">2D Shows</span><span class="price-value">₹120 - ₹150</span></div>
+          <div class="price-row"><span class="price-label">3D Shows</span><span class="price-value">₹200</span></div>
+        </div>
+        <div class="visitor-notes">
+          <p>• 30% discount for groups of 50-99</p>
+          <p>• 50% discount for groups of 100+</p>
+        </div>
+      </div>
+      <div class="visitor-card">
+        <div class="visitor-icon blue-icon">🕐</div>
+        <h3 class="visitor-title">Operating Hours</h3>
+        <div class="hours-rows">
+          <div class="hours-row"><span class="hours-label">Monday - Friday</span><span class="hours-value">10:00 AM - 6:30 PM</span></div>
+          <div class="hours-row"><span class="hours-label">Saturday - Sunday</span><span class="hours-value">10:00 AM - 7:00 PM</span></div>
+        </div>
+        <div class="visitor-notes">
+          <p>• Closed on public holidays</p>
+          <p>• Last show starts at 6:00 PM</p>
+        </div>
+      </div>
+      <div class="visitor-card">
+        <div class="visitor-icon pink-icon">📍</div>
+        <h3 class="visitor-title">Location</h3>
+        <div class="location-details">
+          <p class="location-name">Indira Gandhi Planetarium</p>
+          <p class="location-address">Suraj Kund Park</p>
+          <p class="location-city">Lucknow - 226001</p>
+          <p class="location-state">Uttar Pradesh, India</p>
+        </div>
+        <button class="btn-get-directions" (click)="getDirections()">
+          <span class="direction-icon">🧭</span>
+          <span>Get Directions</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA Section -->
+<section class="cta-section-final">
+  <div class="container">
+    <div class="cta-content-center">
+      <h2 class="cta-title-final">Ready for an <span class="gradient-text">Unforgettable</span> Journey?</h2>
+      <p class="cta-desc-final">Book your tickets now and embark on a cosmic adventure</p>
+      <button class="btn-cta-final" (click)="navigateToFullBooking()">
+        <span class="cta-icon-final">🎫</span> Book Tickets
+      </button>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,100 @@
+<!-- ===== TOP BAR ===== -->
+<div class="top-bar">
+  <div class="top-bar-inner">
+
+    <div class="top-bar-left">
+      <button class="theme-btn" (click)="toggleTheme()">
+        <span class="theme-icon">{{ isDark ? '☀️' : '🌙' }}</span>
+        <span class="theme-label">{{ isDark ? 'Light' : 'Dark' }}</span>
+      </button>
+    </div>
+
+    <div class="top-bar-center">
+      <span class="marquee-text">
+        🌟 Online booking now available &nbsp;|&nbsp; Show timings: Mon–Fri 10:00–18:30 &nbsp;|&nbsp; Sat–Sun 10:00–19:00 &nbsp;|&nbsp; Special discounts for groups
+      </span>
+    </div>
+
+    <div class="top-bar-right">
+      <button class="lang-btn" (click)="toggleLang()">
+        {{ currentLang === 'en' ? 'हिंदी' : 'English' }}
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== NAVIGATION ===== -->
+<nav *ngIf="showHeader" class="navbar">
+  <div class="navbar-container">
+
+    <div class="navbar-logo" (click)="navigate('/')">
+      <div class="logo-icon-wrapper">
+        <img src="assets/cstlogo.png" alt="CST Logo" class="logo-icon-img">
+      </div>
+      <div class="logo-text">
+        <h1>Council of Science & Technology</h1>
+        <div class="hindi">विज्ञान एवं प्रौद्योगिकी परिषद, उत्तर प्रदेश</div>
+      </div>
+    </div>
+
+    <ul class="navbar-menu">
+      <li class="nav-item">
+        <a (click)="navigate('/')" [class.active]="isActive('/')">
+          <span class="nav-text">Home</span>
+          <span class="nav-line"></span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a (click)="navigate('/show-details')" >
+          <span class="nav-text">Shows</span>
+          <span class="nav-line"></span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a (click)="scrollToSection('about')">
+          <span class="nav-text">About</span>
+          <span class="nav-line"></span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a (click)="scrollToSection('visitor-info')">
+          <span class="nav-text">Contact</span>
+          <span class="nav-line"></span>
+        </a>
+      </li>
+    </ul>
+
+    <div class="nav-actions">
+      <a class="btn-book" (click)="navigate('/full-booking')">
+        <span class="btn-content">
+          <svg class="ticket-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 7v2a3 3 0 1 1 0 6v2c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2v-2a3 3 0 1 1 0-6V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z"/>
+            <path d="M13 5v14M7 9l.01 0M7 15l.01 0M17 9l.01 0M17 15l.01 0"/>
+          </svg>
+          Book Tickets
+        </span>
+        <span class="btn-shine"></span>
+      </a>
+    </div>
+
+    <button class="mobile-toggle" (click)="toggleMenu()" aria-label="Toggle menu">
+      <span class="hamburger" [class.open]="menuOpen"></span>
+      <span class="hamburger" [class.open]="menuOpen"></span>
+      <span class="hamburger" [class.open]="menuOpen"></span>
+    </button>
+
+    <ul class="navbar-menu-mobile" [class.active]="menuOpen">
+      <li class="nav-item"><a (click)="navigate('/')"><span class="nav-text">Home</span></a></li>
+      <li class="nav-item"><a (click)="scrollToSection('shows')"><span class="nav-text">Shows</span></a></li>
+      <li class="nav-item"><a (click)="scrollToSection('about')"><span class="nav-text">About</span></a></li>
+      <li class="nav-item"><a (click)="scrollToSection('visitor-info')"><span class="nav-text">Contact</span></a></li>
+      <li class="nav-item nav-cta">
+        <a class="btn-book" (click)="navigate('/full-booking')">
+          <span class="btn-content">Book Tickets</span>
+        </a>
+      </li>
+    </ul>
+
+  </div>
+</nav>

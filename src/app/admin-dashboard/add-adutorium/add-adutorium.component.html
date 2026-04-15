@@ -1,0 +1,103 @@
+<div class="page-container">
+  <!-- <div class="card shadow-sm p-3 small-font"> -->
+
+    <!-- Header -->
+    <div class="header-box p-3 rounded text-center mb-2 shadow-sm">
+      <h3 class="text-center mb-1">Add Auditorium</h3>
+    </div>
+
+    
+
+    <!-- Form -->
+    <form [formGroup]="auditoriumForm" (ngSubmit)="onSubmit()" class="fullpage-form">
+
+      <div class="field">
+        <label class="form-label">Planetorium:</label>
+        <select class="form-select form-select-sm bg-light" formControlName="planetorium" [attr.disabled]="true">
+          <option *ngFor="let p of planetoriums" [value]="p.planetariumId">{{ p.name }}</option>
+        </select>
+        <div class="error" *ngIf="auditoriumForm.get('planetorium')?.touched && auditoriumForm.get('planetorium')?.invalid">
+          Planetorium is required.
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="form-label">Auditorium Name:</label>
+        <input type="text" formControlName="name" />
+        <div class="error" *ngIf="auditoriumForm.get('name')?.touched && auditoriumForm.get('name')?.invalid">
+          Name is required.
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="form-label">No. of Seats:</label>
+        <input type="number" formControlName="seats" />
+        <div class="error" *ngIf="auditoriumForm.get('seats')?.touched && auditoriumForm.get('seats')?.invalid">
+          Seats must be greater than 0.
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="form-label">Status:</label>
+        <select formControlName="status">
+          <option value="">Select Status</option>
+          <option value="ACTIVE">Active</option>
+          <option value="INACTIVE">Inactive</option>
+        </select>
+        <div class="error" *ngIf="auditoriumForm.get('status')?.touched && auditoriumForm.get('status')?.invalid">
+          Status is required.
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="submit" >Save Auditorium Detail</button>
+      </div>
+
+      <!-- Success / Error message -->
+      <div *ngIf="message" [ngClass]="{'success': messageType === 'success', 'error': messageType === 'error'}">
+        {{ message }}
+      </div>
+    </form>
+
+    <!-- LIST OF SAVED AUDITORIUMS -->
+    <div class="list-section mt-4">
+      
+       <div class="bg-light p-2 mt-3 mb-1 rounded shadow-sm">
+    <h5 class="mb-0">Saved Auditoriums List:</h5>
+  </div>
+
+      <div class="table-responsive">
+        <table class="auditorium-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Planetorium</th>
+              <th>Auditorium</th>
+              <th>Seats</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let aud of auditoriumList; let i = index">
+              <td>{{ i + 1 }}</td>
+              <td>{{ aud.planetariumName }}</td>
+              <td>{{ aud.auditoriumName }}</td>
+              <td>{{ aud.totalSeats }}</td>
+              <td>
+                <select class="form-select form-select-sm" [(ngModel)]="aud.status">
+                  <option [value]="'A'">Active</option>
+                  <option [value]="'I'">Inactive</option>
+                </select>
+              </td>
+              <td class="actions-cell">
+                <button class="btn btn-sm me-1" (click)="editStatus(aud)">Edit</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  <!-- </div> -->
+</div>

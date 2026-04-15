@@ -1,0 +1,61 @@
+<div class="failed-container container mt-5">
+
+  <!-- Failed Payment Card -->
+  <div class="card text-center p-4 mb-4" *ngIf="!showTable">
+    <div class="card-body">
+      <h1 class="display-4 text-danger">❌ Payment Failed</h1>
+      <p class="lead">{{ message }}</p>
+
+      <div class="d-flex justify-content-center gap-2 mt-3 flex-wrap">
+        <button class="btn btn-primary" (click)="retryPayment()">Retry Payment</button>
+        <button class="btn btn-warning" (click)="checkStatus()">Check Status</button>
+        <button class="btn btn-secondary" (click)="goToDashboard()">Go to Dashboard</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Booking Table -->
+  <div *ngIf="showTable" class="card shadow-sm p-3">
+    <h3 class="mb-3 text-center">Booking Details</h3>
+
+    <div class="table-responsive">
+      <table class="table table-striped table-bordered align-middle">
+        <thead class="table-dark">
+          <tr>
+            <th>ID</th>
+            <th>Full Name</th>
+            <th>Booking Status</th>
+            <th>Total Amount</th>
+            <th>Merchant Txn No</th>
+            <th>Created Date</th>
+            <th>Payment Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of bookingList" 
+              [ngClass]="{'table-danger': item.bookingStatus === 'FAILED', 'table-success': item.bookingStatus === 'SUCCESS'}">
+            <td>{{ item.id }}</td>
+            <td>{{ item.fullName }}</td>
+            <td>{{ item.bookingStatus }}</td>
+            <td>{{ item.totalAmount | currency:'INR':'symbol':'1.0-0' }}</td>
+            <td>{{ item.merchantTxnNo }}</td>
+            <td>{{ item.cratedDt | date:'mediumDate' }}</td>
+            <td>{{ item.paymentStatus }}</td>
+            <td>
+              <button class="btn btn-sm btn-outline-primary" type="button" 
+                      (click)="checkStatusByBookingId(item.merchantTxnNo)">Check Status</button>
+             
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Back Button -->
+    <div class="text-center mt-3">
+      <button class="btn btn-secondary" (click)="goToDashboard()">Back to Dashboard</button>
+    </div>
+  </div>
+
+</div>

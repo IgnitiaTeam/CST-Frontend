@@ -1,0 +1,203 @@
+<div class="page-container container-fluid">
+
+  <!-- Header -->
+  <div class="header-box p-3 rounded text-center mb-3 shadow-sm bg-white">
+    <h3 class="mb-0">Holiday Management</h3>
+  </div>
+
+  <!-- Sub Header -->
+  <div class="bg-light p-2 mb-3 rounded shadow-sm">
+    <h5 class="mb-0">Define non-operational days</h5>
+  </div>
+
+  <!-- FORM -->
+  <form class="fullpage-form bg-white p-3 rounded shadow-sm">
+
+    <div class="row">
+
+      <!-- Year -->
+      <div class="col-lg-6 col-md-6 col-12 mb-3">
+        <label class="form-label">Year</label>
+
+        <select class="form-control form-control-sm"
+          [(ngModel)]="holiday.financialYear"
+          name="financialYear">
+
+          <option *ngFor="let year of financialYears"
+            [value]="year.financialYear">
+            {{ year.financialYear }}
+          </option>
+
+        </select>
+      </div>
+
+      <!-- Holiday Type -->
+      <div class="col-lg-6 col-md-6 col-12 mb-3">
+
+        <label class="form-label">Holiday Type</label>
+
+        <select class="form-control form-control-sm"
+          [(ngModel)]="holiday.holidayTypeCode"
+          name="holidayTypeCode">
+
+          <option *ngFor="let type of holidayTypes"
+            [value]="type.holidayTypeCode">
+            {{ type.holidayTypeName }}
+          </option>
+
+        </select>
+
+      </div>
+
+      <!-- Date -->
+      <div class="col-lg-6 col-md-6 col-12 mb-3">
+
+        <label class="form-label">Holiday Date</label>
+
+        <input type="date"
+          class="form-control form-control-sm"
+          [(ngModel)]="holiday.holidayDate"
+          name="holidayDate">
+
+      </div>
+
+      <!-- Description -->
+      <div class="col-lg-6 col-md-6 col-12 mb-3">
+
+        <label class="form-label">Description</label>
+
+        <textarea rows="2"
+          class="form-control form-control-sm"
+          [(ngModel)]="holiday.description"
+          name="description">
+        </textarea>
+
+      </div>
+
+    </div>
+
+    <!-- Add Button -->
+    <div class="text-end">
+
+      <button
+        type="button"
+        class="btn btn-primary px-4"
+        (click)="addRow()">
+
+        Add Holiday
+
+      </button>
+
+    </div>
+
+  </form>
+
+  <!-- Excel Upload -->
+  <div class="upload-section mt-4 mb-3 p-3 bg-white rounded shadow-sm">
+
+    <div class="row align-items-center">
+
+      <div class="col-md-6 col-12 mb-2">
+
+        <input type="file"
+          class="form-control"
+          (change)="onFileChange($event)"
+          accept=".xlsx,.xls">
+
+      </div>
+
+      <div class="col-md-3 col-12">
+
+        <button
+          class="btn btn-info w-100"
+          (click)="uploadData()">
+
+          Upload Excel
+
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Preview Table -->
+<div class="preview-overlay" *ngIf="tableData.length"> <!-- always show modal -->
+  <div class="preview-modal">
+
+    <div class="preview-header">
+      <h5>Holiday Preview</h5>
+      <button class="close-btn" (click)="tableData=[]">✕</button>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-bordered table-hover">
+        <thead class="table-primary">
+          <tr>
+            <th>Sr.No</th>
+            <th>Year</th>
+            <th>Holiday Type</th>
+            <th>Holiday Date</th>
+            <th>Description</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="!tableData.length">
+            <td colspan="6" class="text-center text-muted">No holidays added yet</td>
+          </tr>
+          <tr *ngFor="let row of tableData; let i=index">
+            <td>{{ i+1 }}</td>
+            <td>{{ row.financialYear }}</td>
+            <td>{{ row.holidayTypeCode }}</td>
+            <td>{{ row.holidayDate }}</td>
+            <td>{{ row.description }}</td>
+            <td>
+              <button class="btn btn-sm btn-danger" (click)="removeRow(i)">Delete</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="text-end mt-3">
+      <button class="btn btn-success" (click)="saveAll()">Save All</button>
+    </div>
+
+  </div>
+</div>
+
+
+ <div class="list-section">
+    <div class="bg-light p-2 mt-3 mb-1 rounded shadow-sm">
+      <h5 class="mb-0">Saved Holidays List:</h5>
+    </div>
+    <table class="auditorium-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Holiday Date</th>
+          <th>Holiday Type</th>
+          <th>Description</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let holiday of holidays | paginate: { itemsPerPage: 5, currentPage: p }; let i = index">
+          <td>{{ (p - 1) * 5 + i + 1 }}</td>
+          <td>{{ holiday.holidayDate | date:'longDate' }}</td>
+          <td>{{ holiday.holidayType?.holidayTypeName }}</td>
+          <td>{{ holiday.description }}</td>
+
+          <td class="actions-cell">
+            <button class="btn btn-outline-danger btn-sm " (click)="deleteHoliday(holiday.holidayId)">Delete </button>
+            <!-- <button (click)="deleteAuditorium(i)">Delete</button> -->
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <pagination-controls class="mt-3 text-right" (pageChange)="p = $event"></pagination-controls>
+  </div>
+
+</div>

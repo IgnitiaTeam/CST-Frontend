@@ -1,0 +1,613 @@
+<div class="page-wrapper">
+
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="2" y="3" width="20" height="14" rx="2"/>
+        <path d="M8 21h8M12 17v4"/>
+      </svg>
+    </div>
+    <div>
+      <h1 class="page-title">Booking Cancellation</h1>
+      <p class="page-subtitle">View and cancel bookings</p>
+    </div>
+  </div>
+
+  <!-- Loading Spinner -->
+  <div class="loading-state" *ngIf="isLoading">
+    <div class="spinner"></div>
+    <p>Fetching bookings...</p>
+  </div>
+
+  <!-- Error Message -->
+  <div class="error-banner" *ngIf="errorMessage && !isLoading">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" stroke-width="2" width="16" height="16">
+      <circle cx="12" cy="12" r="10"/>
+      <line x1="12" y1="8" x2="12" y2="12"/>
+      <line x1="12" y1="16" x2="12.01" y2="16"/>
+    </svg>
+    {{ errorMessage }}
+  </div>
+
+  <!-- ── Filter Bar ── -->
+  <div class="filter-card" *ngIf="!isLoading">
+    <div class="filter-row">
+
+      <!-- Show Name -->
+      <div class="input-group">
+        <label class="input-label">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2" width="12" height="12">
+            <rect x="2" y="3" width="20" height="14" rx="2"/>
+            <path d="M8 21h8M12 17v4"/>
+          </svg>
+          Show Name
+        </label>
+        <select class="input-field"
+                [(ngModel)]="selectedShowId"
+                (change)="onShowChange()">
+          <option [ngValue]="null">All Shows</option>
+          <option *ngFor="let show of allShows" [ngValue]="show.showId">
+            {{ show.showName }}
+          </option>
+        </select>
+      </div>
+
+      <!-- Show Date -->
+      <div class="input-group">
+        <label class="input-label" [class.label-disabled]="!selectedShowId">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2" width="12" height="12">
+            <rect x="3" y="4" width="18" height="18" rx="2"/>
+            <line x1="16" y1="2" x2="16" y2="6"/>
+            <line x1="8" y1="2" x2="8" y2="6"/>
+            <line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+          Show Date
+        </label>
+        <input type="date"
+               class="input-field"
+               [(ngModel)]="selectedDate"
+               [disabled]="!selectedShowId"
+               (change)="onDateChange()" />
+      </div>
+
+      <!-- Show Time -->
+      <div class="input-group">
+        <label class="input-label" [class.label-disabled]="!selectedDate">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2" width="12" height="12">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="12 6 12 12 16 14"/>
+          </svg>
+          Show Time
+        </label>
+        <select class="input-field"
+                [(ngModel)]="selectedShowTimeId"
+                [disabled]="!selectedDate || availableTimes.length === 0"
+                (change)="onTimeChange()">
+          <option [ngValue]="null">All Times</option>
+          <option *ngFor="let time of availableTimes" [ngValue]="time.showTimeId">
+            {{ time.startTime }}
+          </option>
+        </select>
+      </div>
+
+      <!-- Clear Button -->
+      <div class="input-group" style="justify-content: flex-end; align-self: flex-end; flex: 0;">
+        <button class="clear-btn" (click)="clearFilters()">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2.5" width="12" height="12">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+          Clear
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Bookings Table -->
+  <div class="list-section" *ngIf="showTable && !isLoading">
+
+    <div class="list-header">
+      <h2 class="list-title">All Bookings</h2>
+      <span class="result-count" *ngIf="filteredBookings.length > 0">
+        {{ filteredBookings.length }} booking(s) found
+      </span>
+    </div>
+
+    <!-- Empty State -->
+    <div class="empty-state" *ngIf="filteredBookings.length === 0">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="1.5" width="36" height="36">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="12" y1="8" x2="12" y2="12"/>
+        <line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      <p>No bookings found.</p>
+    </div>
+
+    <!-- Table -->
+    <div class="table-wrapper" *ngIf="filteredBookings.length > 0">
+      <table class="bookings-table">
+        <thead>
+          <tr>
+            <th>Sr.No</th>
+            <th>Ticket ID</th>
+             <th>Booking Type</th>
+            <th>Visitor Info</th>
+            <th>Show Details</th>
+            <th>Category</th>
+         
+            <th>Seats</th>
+            <th>Amount</th>
+            <th>Mode</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let booking of filteredBookings; let i = index"
+              class="table-row"
+              [class.row-cancelled]="!isActive(booking)">
+
+            <td><span class="booking-id">{{ i + 1 }}</span></td>
+
+            <td><span class="ticket-id">{{ booking.ticketid ?? '—' }}</span></td>
+     <td>
+              <span class="category-badge">
+                {{ booking.bookingType  }}
+              </span>
+            </td>
+            <td>
+              <div class="passenger-info">
+                <span class="passenger-name">{{ booking.fullName }}</span>
+                <span class="passenger-mobile">{{ booking.mobile }}</span>
+              </div>
+            </td>
+
+            <td>
+              <span class="show-name">
+                {{ booking.showName || getShowName(booking.showId)   }} {{ booking.showDate }}  {{ getShowTime(booking.showTimeId) }}
+              </span>
+            </td>
+
+            <td>
+              <span class="category-badge">
+                {{ booking.showCategory || getShowCategory(booking.showId) }}
+              </span>
+            </td>
+
+          
+
+            <td>
+              <span class="seat-count">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2" width="11" height="11">
+                  <path d="M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3"/>
+                  <path d="M2 11v5a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v2H6v-2a2 2 0 0 0-4 0Z"/>
+                </svg>
+                {{ booking.seatsAllocated }}
+              </span>
+            </td>
+
+            <td><span class="amount">₹{{ booking.totalAmount | number }}</span></td>
+
+            <td>
+              <span class="mode-badge" *ngIf="booking.paymentType; else noPayment">
+                {{ booking.paymentType }}
+              </span>
+              <ng-template #noPayment>
+                <span class="mode-badge">—</span>
+              </ng-template>
+            </td>
+
+            <td>
+              <span class="status-badge"
+                [class.status-confirmed]="booking.bookingStatus === 'CONFIRMED'"
+                [class.status-pending]="booking.bookingStatus === 'PENDING' ||
+                                        booking.bookingStatus === 'CANCEL_REQUESTED'"
+                [class.status-cancelled]="booking.bookingStatus === 'CANCELLED'">
+                {{ booking.bookingStatus === 'CANCEL_REQUESTED' ? 'Cancel Requested' : booking.bookingStatus }}
+              </span>
+            </td>
+
+            <!-- ── Action column: View + Cancel/Cancelled ── -->
+            <td>
+              <div class="action-btns">
+
+                <!-- View Button — always visible -->
+                <button class="view-btn" (click)="onViewClick(booking)">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                       stroke="currentColor" stroke-width="2" width="11" height="11">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                  </svg>
+                  View
+                </button>
+
+                <!-- Cancel / Cancelled -->
+                <ng-container *ngIf="isActive(booking); else cancelledTpl">
+                  <button class="cancel-btn" (click)="onCancelClick(booking)">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="2" width="11" height="11">
+                      <line x1="18" y1="6" x2="6" y2="18"/>
+                      <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                    Cancel
+                  </button>
+                </ng-container>
+                <ng-template #cancelledTpl>
+                  <span class="cancelled-badge">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="2.5" width="11" height="11">
+                      <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                    {{ booking.bookingStatus === 'CANCEL_REQUESTED' ? 'Requested' : 'Cancelled' }}
+                  </span>
+                </ng-template>
+
+              </div>
+            </td>
+
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="success-toast" *ngIf="cancelSuccess">
+    <div class="toast-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="2.5" width="15" height="15">
+        <polyline points="20 6 9 17 4 12"/>
+      </svg>
+    </div>
+    <div class="toast-text">
+      <span class="toast-title">Cancellation Request Submitted</span>
+      <span class="toast-sub">Booking #{{ cancelledBookingId }} — Awaiting admin approval.</span>
+    </div>
+  </div>
+
+</div>
+
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     BOOKING DETAIL MODAL
+════════════════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay"
+     *ngIf="selectedBooking !== null || modalLoading"
+     (click)="closeModal()">
+
+  <div class="modal-container" (click)="$event.stopPropagation()">
+
+    <!-- ── Modal Header ── -->
+    <div class="modal-header">
+      <div class="modal-title-group">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2" width="18" height="18"
+             style="color:#6366f1; flex-shrink:0;">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+        <h2 class="modal-title">Booking Details</h2>
+        <span class="modal-ref-badge"
+              *ngIf="selectedBooking?.bookingIdRef || selectedBooking?.bookingReference">
+          {{ selectedBooking?.bookingIdRef || selectedBooking?.bookingReference }}
+        </span>
+      </div>
+      <button class="modal-close-btn" (click)="closeModal()" title="Close">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2.5" width="14" height="14">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- ── Loading State ── -->
+    <div class="modal-body" *ngIf="modalLoading">
+      <div class="modal-loading">
+        <div class="modal-spinner"></div>
+        <p>Loading booking details...</p>
+      </div>
+    </div>
+
+    <!-- ── Partial Error Banner ── -->
+    <div class="modal-error-banner" *ngIf="modalError && !modalLoading">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="2" width="14" height="14">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="12" y1="8" x2="12" y2="12"/>
+        <line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      {{ modalError }}
+    </div>
+
+    <!-- ── Modal Content ── -->
+    <div class="modal-body" *ngIf="!modalLoading && selectedBooking">
+
+      <!-- ── Section 1: Ticket & Reference (MOVED TO TOP) ── -->
+      <div class="modal-section">
+        <div class="modal-section-title">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2" width="12" height="12">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+          </svg>
+          <!-- Ticket &amp; reference -->
+              Ticket 
+        </div>
+        <div class="modal-info-grid">
+          <div class="modal-info-item">
+            <label>Ticket ID</label>
+            <span class="modal-mono">{{ selectedBooking.ticketId || selectedBooking.ticketid || '—' }}</span>
+          </div>
+          <div class="modal-info-item">
+            <label>Booked on</label>
+            <span>
+              {{ (selectedBooking.bookingOn || selectedBooking.bookingReferenceDate || selectedBooking.bookingDate)
+                  | date:'dd MMM yyyy, h:mm a' }}
+            </span>
+          </div>
+          <div class="modal-info-item" *ngIf="selectedBooking.orderId">
+            <label>Order ID</label>
+            <span class="modal-mono">{{ selectedBooking.orderId }}</span>
+          </div>
+          <div class="modal-info-item" *ngIf="selectedBooking.paymentId">
+            <label>Payment ID</label>
+            <span class="modal-mono">{{ selectedBooking.paymentId }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Section 2: Passenger Info ── -->
+      <div class="modal-section">
+        <div class="modal-section-title">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2" width="12" height="12">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+          Visitor info
+        </div>
+        <div class="modal-info-grid">
+          <div class="modal-info-item">
+            <label>Full name</label>
+            <span>{{ selectedBooking.fullName || '—' }}</span>
+          </div>
+          <div class="modal-info-item">
+            <label>Mobile</label>
+            <span>{{ selectedBooking.mobile || '—' }}</span>
+          </div>
+          <div class="modal-info-item">
+            <label>Email</label>
+            <span>{{ selectedBooking.email || '—' }}</span>
+          </div>
+          <div class="modal-info-item">
+            <label>Address</label>
+            <span>{{ selectedBooking.address || '—' }}</span>
+          </div>
+          <div class="modal-info-item">
+            <label>Booking type</label>
+            <span>{{ selectedBooking.bookingType || '—' }}</span>
+          </div>
+          <div class="modal-info-item">
+            <label>School / Organisation</label>
+            <span>{{ selectedBooking.schoolOrOrganizationName || '—' }}</span>
+          </div>
+          <div class="modal-info-item">
+            <label>Status</label>
+            <span class="status-badge"
+              [class.status-confirmed]="selectedBooking.bookingStatus === 'CONFIRMED'"
+              [class.status-pending]="selectedBooking.bookingStatus === 'PENDING' ||
+                                      selectedBooking.bookingStatus === 'CANCEL_REQUESTED'"
+              [class.status-cancelled]="selectedBooking.bookingStatus === 'CANCELLED'">
+              {{ selectedBooking.bookingStatus === 'CANCEL_REQUESTED'
+                  ? 'Cancel Requested'
+                  : selectedBooking.bookingStatus || '—' }}
+            </span>
+          </div>
+          <div class="modal-info-item" *ngIf="selectedBooking.cancelRequestedAt">
+            <label>Cancel requested at</label>
+            <span>{{ selectedBooking.cancelRequestedAt | date:'dd MMM yyyy, h:mm a' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Section 3: Show Details ── -->
+      <div class="modal-section">
+        <div class="modal-section-title">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2" width="12" height="12">
+            <rect x="2" y="3" width="20" height="14" rx="2"/>
+            <path d="M8 21h8M12 17v4"/>
+          </svg>
+          Show details
+        </div>
+        <div class="modal-info-grid">
+          <div class="modal-info-item">
+            <label>Show name</label>
+            <span>{{ selectedBooking.showName || '—' }}</span>
+          </div>
+          <div class="modal-info-item">
+            <label>Show date</label>
+            <span>{{ selectedBooking.showDate || '—' }}</span>
+          </div>
+          <div class="modal-info-item">
+            <label>Start time</label>
+            <span>{{ selectedBooking.startTime || '—' }}</span>
+          </div>
+          <div class="modal-info-item">
+            <label>Language</label>
+            <span>{{ selectedBooking.showLanguage || '—' }}</span>
+          </div>
+          <div class="modal-info-item">
+            <label>Show type</label>
+            <span>{{ selectedBooking.showType || '—' }}</span>
+          </div>
+          <div class="modal-info-item">
+            <label>Planetarium</label>
+            <span>{{ selectedBooking.planetarium || '—' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Section 4: Ticket Breakdown ── -->
+      <div class="modal-section">
+        <div class="modal-section-title">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2" width="12" height="12">
+            <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/>
+          </svg>
+          Ticket breakdown
+        </div>
+        <div class="modal-info-grid">
+          <div class="modal-info-item">
+            <label>Adult tickets</label>
+            <span>{{ selectedBooking.adultTicket ?? '—' }}</span>
+          </div>
+          <div class="modal-info-item">
+            <label>Student tickets</label>
+            <span>{{ selectedBooking.studentTicket ?? '—' }}</span>
+          </div>
+          <div class="modal-info-item">
+            <label>Child tickets</label>
+            <span>{{ selectedBooking.childTicket ?? '—' }}</span>
+          </div>
+          <div class="modal-info-item">
+            <label>Divyang tickets</label>
+            <span>{{ selectedBooking.divyangTicket ?? '—' }}</span>
+          </div>
+          <div class="modal-info-item">
+            <label>Total seats</label>
+            <span>{{ selectedBooking.seatsAllocated || selectedBooking.totalTickets || '—' }}</span>
+          </div>
+          <div class="modal-info-item">
+            <label>Seat numbers</label>
+            <span class="modal-seat-chip">{{ selectedBooking.seatsNoAllocated || '—' }}</span>
+          </div>
+        </div>
+
+        <!-- Amount highlight row -->
+        <div class="modal-amount-row">
+          <div class="modal-amount-label">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2" width="13" height="13">
+              <rect x="1" y="4" width="22" height="16" rx="2" ry="2"/>
+              <line x1="1" y1="10" x2="23" y2="10"/>
+            </svg>
+            Total amount
+            <span class="modal-payment-mode" *ngIf="selectedBooking.paymentType">
+              · {{ selectedBooking.paymentType }}
+            </span>
+          </div>
+          <div class="modal-amount-value">
+            ₹{{ (selectedBooking.totalAmount ?? 0) | number }}
+          </div>
+        </div>
+
+        <!-- Payment status row -->
+        <div class="modal-payment-row" *ngIf="selectedBooking.paymentStatus">
+          <span class="modal-payment-label">Payment status</span>
+          <span class="modal-payment-status"
+                [class.pay-success]="selectedBooking.paymentStatus === 'SUCCESS'"
+                [class.pay-pending]="selectedBooking.paymentStatus === 'PENDING'"
+                [class.pay-failed]="selectedBooking.paymentStatus === 'FAILED'">
+            {{ selectedBooking.paymentStatus }}
+          </span>
+        </div>
+      </div>
+
+      <!-- ── Section 5: Special Passengers ── -->
+      <div class="modal-section"
+           *ngIf="(selectedBooking.childrenDetails && selectedBooking.childrenDetails.length > 0) ||
+                  (selectedBooking.studentDetails  && selectedBooking.studentDetails.length  > 0) ||
+                  (selectedBooking.divyangDetails  && selectedBooking.divyangDetails.length  > 0)">
+        <div class="modal-section-title">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2" width="12" height="12">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+          Special passengers
+        </div>
+        <div class="modal-person-cards">
+
+          <!-- Children -->
+          <ng-container *ngFor="let c of selectedBooking.childrenDetails">
+            <div class="modal-person-card">
+              <span class="person-type-badge child">Child</span>
+              <div class="person-card-name">{{ c.fullName || '—' }}</div>
+              <div class="person-card-detail" *ngIf="c.age">Age: {{ c.age }}</div>
+              <div class="person-card-detail" *ngIf="c.dob">DOB: {{ c.dob }}</div>
+              <div class="person-card-detail" *ngIf="c.certificateNo">Cert no: {{ c.certificateNo }}</div>
+            </div>
+          </ng-container>
+
+          <!-- Students -->
+          <ng-container *ngFor="let s of selectedBooking.studentDetails">
+            <div class="modal-person-card">
+              <span class="person-type-badge student">Student</span>
+              <div class="person-card-name">{{ s.fullName || '—' }}</div>
+              <div class="person-card-detail" *ngIf="s.age">Age: {{ s.age }}</div>
+              <div class="person-card-detail" *ngIf="s.idType">ID type: {{ s.idType }}</div>
+              <div class="person-card-detail" *ngIf="s.certificateNo">Cert no: {{ s.certificateNo }}</div>
+            </div>
+          </ng-container>
+
+          <!-- Divyang -->
+          <ng-container *ngFor="let d of selectedBooking.divyangDetails">
+            <div class="modal-person-card">
+              <span class="person-type-badge divyang">Divyang</span>
+              <div class="person-card-name">{{ d.fullName || '—' }}</div>
+              <div class="person-card-detail" *ngIf="d.age">Age: {{ d.age }}</div>
+              <div class="person-card-detail" *ngIf="d.catogory">Category: {{ d.catogory }}</div>
+            </div>
+          </ng-container>
+
+        </div>
+      </div>
+
+      <!-- ── Section 6: QR Code ── -->
+      <div class="modal-section" *ngIf="selectedBooking.qrCode">
+        <div class="modal-section-title">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2" width="12" height="12">
+            <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+            <rect x="3" y="14" width="7" height="7"/>
+            <path d="M14 14h3v3h-3zM17 17h3v3h-3zM14 20h3"/>
+          </svg>
+          QR Code
+        </div>
+        <div class="modal-qr-wrapper">
+          <img [src]="'data:image/png;base64,' + selectedBooking.qrCode"
+               alt="Booking QR Code"
+               class="modal-qr-image" />
+          <div class="modal-qr-info">
+            <p class="modal-qr-hint">Scan this QR at the entrance.</p>
+            <p class="modal-qr-hint" *ngIf="selectedBooking.ticketId || selectedBooking.ticketid">
+              Ticket: <strong>{{ selectedBooking.ticketId || selectedBooking.ticketid }}</strong>
+            </p>
+            <p class="modal-qr-hint" *ngIf="selectedBooking.seatsNoAllocated">
+              Seats: <strong>{{ selectedBooking.seatsNoAllocated }}</strong>
+            </p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <!-- end modal-body -->
+
+  </div>
+  <!-- end modal-container -->
+
+</div>
+<!-- end modal-overlay -->

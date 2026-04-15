@@ -1,0 +1,94 @@
+<div class="card shadow-sm p-4 small-font">
+  <h3 class="mb-4 text-primary">Add Show</h3>
+
+  <form>
+
+    <!-- Venue Section -->
+    <div class="row">
+      <div class="col-md-6 mb-3">
+        <label class="form-label">Planetarium</label>
+        <select class="form-select form-select-sm bg-light" disabled>
+          <option>Indira Gandhi Planetarium</option>
+        </select>
+      </div>
+
+      <div class="col-md-6 mb-3">
+        <label class="form-label">Auditorium</label>
+        <select class="form-select form-select-sm bg-light" disabled>
+          <option>Main Auditorium</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Show Title -->
+    <div class="row">
+      <div class="col-md-6 mb-3">
+        <label class="form-label">Show Title</label>
+        <input 
+          type="text" 
+          class="form-control form-control-sm"
+          placeholder="Enter show title"
+          required>
+      </div>
+
+      <!-- Duration -->
+      <div class="col-md-6 mb-3">
+        <label class="form-label">Duration (Minutes)</label>
+        <input 
+          type="number" 
+          class="form-control form-control-sm"
+          placeholder="e.g. 120"
+          required>
+      </div>
+    </div>
+
+    <!-- Description -->
+    <div class="mb-3">
+      <label class="form-label">Description</label>
+      <textarea 
+        class="form-control form-control-sm"
+        rows="3"
+        placeholder="Enter show description"
+        required>
+      </textarea>
+    </div>
+
+    <!-- Dropdowns -->
+    <div class="row">
+      <div class="col-md-4 mb-3">
+        <label class="form-label">Language</label>
+        <select class="form-select form-select-sm" required>
+          <option disabled selected>Select language</option>
+          <option>Hindi</option>
+          <option>English</option>
+        </select>
+      </div>
+
+      <div class="col-md-4 mb-3">
+        <label class="form-label">Type</label>
+        <select class="form-select form-select-sm" required>
+          <option disabled selected>Select type</option>
+          <option>2D</option>
+          <option>3D</option>
+        </select>
+      </div>
+
+      <div class="col-md-4 mb-3">
+        <label class="form-label">Status</label>
+        <select class="form-select form-select-sm" required>
+          <option disabled selected>Select status</option>
+          <option>Active</option>
+          <option>Inactive</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Submit -->
+    <div class="text-end">
+      <button type="submit" class="btn btn-primary btn-sm px-4">
+        Add Show
+      </button>
+    </div>
+
+  </form>
+</div>

@@ -1,0 +1,16 @@
+.failed-container {
+  max-width: 1000px;
+  margin: auto;
+}
+
+.card {
+  border-radius: 12px;
+}
+
+.btn {
+  min-width: 120px;
+}
+
+.table tbody tr td {
+  vertical-align: middle;
+}

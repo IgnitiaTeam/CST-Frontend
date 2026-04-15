@@ -1,0 +1,90 @@
+<div class="report-container">
+
+    <div class="page-header">
+  Daily Booking Report
+</div>
+  <!-- 🔹 Filters Section -->
+  <div class="filter-card">
+
+    <div class="filter-row">
+
+      <!-- 📅 Date -->
+      <div class="filter-group">
+        <label>Show Date</label>
+        <input type="date" [(ngModel)]="selectedDate" />
+      </div>
+
+      <!-- 🎬 Show Dropdown -->
+      <div class="filter-group">
+        <label>Show</label>
+        <select [(ngModel)]="selectedShowId">
+          <option value="">All Shows</option>
+          <option *ngFor="let show of shows" [value]="show.showId">
+            {{ show.showName }}
+          </option>
+        </select>
+      </div>
+
+      <!-- 🔍 Button -->
+      <div class="filter-group button-group">
+        <button (click)="fetchReport()">Search</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 🔹 Table Section -->
+  <div class="table-card" *ngIf="reportData && reportData.length > 0">
+
+  <div class="table-wrapper"> <!-- 🔥 ADD THIS -->
+    
+    <table>
+      <thead>
+        <tr>
+          <th>Show Name</th>
+          <th>Booking Ref</th>
+          <th>Ticket ID</th>
+          <th>Booking Type</th>
+          <th>Full Name</th>
+
+          <th>Adult</th>
+          <th>Child</th>
+          <th>Student</th>
+          <th>Divyang</th>
+
+          <th>Payment Type</th>
+          <th>Total Amount</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr *ngFor="let row of reportData">
+
+          <td>{{ row.showName }}</td>
+          <td>{{ row.bookingReference }}</td>
+          <td>{{ row.ticketid || '-' }}</td>
+          <td>{{ row.bookingType }}</td>
+          <td>{{ row.fullName }}</td>
+
+          <td class="adult-cell">{{ row.adultTicket || 0 }}</td>
+          <td class="child-cell">{{ row.childTicket || 0 }}</td>
+          <td class="student-cell">{{ row.studentTicket || 0 }}</td>
+          <td class="divyang-cell">{{ row.divyangTicket || 0 }}</td>
+
+          <td>{{ row.paymentType || '-' }}</td>
+          <td>₹ {{ row.totalAmount }}</td>
+
+        </tr>
+      </tbody>
+    </table>
+
+  </div> <!-- 🔥 END wrapper -->
+
+</div>
+
+  <!-- 🔹 No Data -->
+  <div class="no-data" *ngIf="reportData && reportData.length === 0">
+    No records found.
+  </div>
+
+</div>

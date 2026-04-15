@@ -1,0 +1,1113 @@
+<!-- ═══════════════════════════════════════════════════════════
+     RESUME BOOKING MODAL
+════════════════════════════════════════════════════════════════ -->
+<div class="bk-resume-overlay" *ngIf="showResumeModal" (click)="closeResumeModal()">
+  <div class="bk-resume-modal" (click)="$event.stopPropagation()">
+    <div class="bk-resume-modal-hd">
+      <div class="bk-resume-modal-title">
+        <span class="bk-resume-modal-ico">🔖</span>
+        <div>
+          <div class="bk-resume-modal-h">Resume Pending Booking</div>
+          <div class="bk-resume-modal-sub">
+            <ng-container *ngIf="resumeStep===1">Enter your Reference ID to continue</ng-container>
+            <ng-container *ngIf="resumeStep===2">OTP sent to your registered mobile</ng-container>
+          </div>
+        </div>
+      </div>
+      <button class="bk-resume-close" (click)="closeResumeModal()">✕</button>
+    </div>
+    <ng-container *ngIf="resumeStep===1">
+      <div class="bk-resume-modal-bd">
+        <label class="bk-resume-lbl">Reference ID <span class="bk-req">*</span></label>
+        <input class="bk-resume-input" type="text" [(ngModel)]="resumeInput"
+               placeholder="e.g. BK20260325S2D"
+               (keyup.enter)="sendResumeOtp()">
+        <div class="bk-resume-error" *ngIf="resumeError">⚠️ {{ resumeError }}</div>
+        <div class="bk-resume-hint">Your Reference ID was shown after confirming your booking details.</div>
+      </div>
+      <div class="bk-resume-modal-ft">
+        <button class="bk-btn bk-btn-secondary" (click)="closeResumeModal()">Cancel</button>
+        <button class="bk-btn bk-btn-confirm" (click)="sendResumeOtp()">📲 Send OTP</button>
+      </div>
+    </ng-container>
+    <ng-container *ngIf="resumeStep===2">
+      <div class="bk-resume-modal-bd">
+        <div class="bk-otp-sent-banner">
+          <span class="bk-otp-sent-ico">✅</span>
+          <div>
+            <div class="bk-otp-sent-title">OTP Sent Successfully</div>
+            <div class="bk-otp-sent-sub">A 6-digit OTP has been sent to <strong>{{ getMaskedMobile() }}</strong></div>
+          </div>
+        </div>
+        <label class="bk-resume-lbl" style="margin-top:.6rem">Enter OTP <span class="bk-req">*</span></label>
+        <div class="bk-otp-input-row">
+          <input class="bk-otp-input" type="text" inputmode="numeric" maxlength="6"
+                 [(ngModel)]="otpInput" placeholder="• • • • • •"
+                 (keyup.enter)="verifyResumeOtp()">
+          <button class="bk-otp-resend-btn" (click)="resendOtp()" [disabled]="otpResendTimer>0">
+            <ng-container *ngIf="otpResendTimer>0">Resend in {{ otpResendTimer }}s</ng-container>
+            <ng-container *ngIf="otpResendTimer===0">Resend OTP</ng-container>
+          </button>
+        </div>
+        <div class="bk-resume-error" *ngIf="resumeError">⚠️ {{ resumeError }}</div>
+        <div class="bk-resume-hint">OTP is valid for 10 minutes. Use <strong>123456</strong> for demo.</div>
+      </div>
+      <div class="bk-resume-modal-ft">
+        <button class="bk-btn bk-btn-secondary" (click)="resumeStep=1; resumeError=''">← Back</button>
+        <button class="bk-btn bk-btn-confirm" (click)="verifyResumeOtp()">✅ Verify &amp; Go to Payment</button>
+      </div>
+    </ng-container>
+  </div>
+</div>
+
+<!-- ═══ STEPPER — 5 STEPS ══════════════════════════════════════════════════ -->
+<div class="steps-bar">
+  <div class="steps-inner">
+    <div class="step-item" [class.active]="currentStep===1" [class.done]="currentStep>1">
+      <div class="step-circle"><span *ngIf="currentStep<=1">1</span><span *ngIf="currentStep>1">✓</span></div>
+      <span class="step-label">Planetarium</span>
+    </div>
+    <div class="step-line" [class.done]="currentStep>1"></div>
+    <div class="step-item" [class.active]="currentStep===2" [class.done]="currentStep>2"
+         [class.step-clickable]="currentStep>2" (click)="currentStep>2 ? goToStep(2) : null">
+      <div class="step-circle"><span *ngIf="currentStep<=2">2</span><span *ngIf="currentStep>2">✓</span></div>
+      <span class="step-label">Show &amp; Time</span>
+    </div>
+    <div class="step-line" [class.done]="currentStep>2"></div>
+    <div class="step-item" [class.active]="currentStep===3" [class.done]="currentStep>3"
+         [class.step-clickable]="currentStep>3" (click)="currentStep>3 ? goToStep(3) : null">
+      <div class="step-circle"><span *ngIf="currentStep<=3">3</span><span *ngIf="currentStep>3">✓</span></div>
+      <span class="step-label">Details</span>
+    </div>
+    <div class="step-line" [class.done]="currentStep>3"></div>
+    <div class="step-item" [class.active]="currentStep===4" [class.done]="currentStep>4"
+         [class.step-clickable]="currentStep===5" (click)="currentStep===5 ? goToStep(4) : null">
+      <div class="step-circle"><span *ngIf="currentStep<=4">4</span><span *ngIf="currentStep>4">✓</span></div>
+      <span class="step-label">Payment</span>
+    </div>
+    <div class="step-line" [class.done]="currentStep>4"></div>
+    <div class="step-item" [class.active]="currentStep===5" [class.done]="currentStep>5">
+      <div class="step-circle"><span *ngIf="currentStep<=5">5</span><span *ngIf="currentStep>5">✓</span></div>
+      <span class="step-label">Get Ticket</span>
+    </div>
+  </div>
+</div>
+
+<!-- ── Already booked? Resume & Pay bar ── -->
+<div class="bk-resume-float" *ngIf="currentStep<=3">
+  <button class="bk-resume-float-btn" (click)="openResumeModal()">
+    🔖 Already booked? <strong>Resume &amp; Pay</strong>
+  </button>
+</div>
+
+<div class="booking-page">
+
+  <!-- ═══════════════════════════════════════════════════════════
+       STEP 1 — SELECT PLANETARIUM
+  ════════════════════════════════════════════════════════════════ -->
+  <div class="step-content pl-step" *ngIf="currentStep===1">
+    <div class="pl-step-header">
+      <h2 class="step-title">Select <span>Planetarium</span></h2>
+      <p class="step-subtitle">Click a planetarium card to continue to show selection</p>
+    </div>
+    <div *ngIf="planetariumsLoading" style="text-align:center;padding:3rem 1rem;color:#64748b">
+      <div style="font-size:2rem;margin-bottom:.5rem">🔄</div>
+      <p>Loading planetariums...</p>
+    </div>
+    <div *ngIf="!planetariumsLoading && planetariumsError"
+         style="max-width:480px;margin:2rem auto;padding:.75rem 1rem;background:#fef2f2;border:1.5px solid #fecaca;border-radius:8px;color:#dc2626;font-size:.82rem">
+      ⚠️ {{ planetariumsError }}
+    </div>
+    <div class="pl-card-grid" *ngIf="!planetariumsLoading && !planetariumsError">
+      <div *ngFor="let pl of planetariums; let i = index"
+           class="pl-vcard"
+           [class.pl-vcard-selected]="selectedPlanetariumObj?.planetariumId === pl.planetariumId"
+           (click)="goToStep2PL(pl)">
+        <div class="pl-vcard-img-wrap">
+          <img [src]="getPlanetariumImage(pl.imagePath)" [alt]="pl.name"
+               class="pl-vcard-img" onerror="this.src='assets/img4.jpg'">
+          <div class="pl-vcard-img-overlay"></div>
+          <div class="pl-vcard-num">{{ i + 1 }}</div>
+          <div class="pl-vcard-est" *ngIf="pl.established">Est. {{ pl.established }}</div>
+          <div class="pl-vcard-sel-overlay" *ngIf="selectedPlanetariumObj?.planetariumId === pl.planetariumId">
+            <span class="pl-vcard-check">✓</span>
+          </div>
+        </div>
+        <div class="pl-vcard-body">
+          <h3 class="pl-vcard-name">{{ pl.name }}</h3>
+          <div class="pl-vcard-loc">📍 {{ pl.city }}<ng-container *ngIf="pl.state">, {{ pl.state }}</ng-container></div>
+          <div class="pl-vcard-features" *ngIf="pl.features?.length">
+            <span class="pl-vcard-feat" *ngFor="let f of pl.features!.slice(0,3)">{{ f }}</span>
+          </div>
+          <div class="pl-vcard-footer">
+            <span class="pl-vcard-timing" *ngIf="pl.timing">🕐 {{ pl.timing }}</span>
+            <span class="pl-vcard-seats" *ngIf="pl.capacity">🪑 {{ pl.capacity }} seats</span>
+          </div>
+          <div class="pl-vcard-action">
+            <span *ngIf="selectedPlanetariumObj?.planetariumId !== pl.planetariumId" class="pl-vcard-hint">Click to select →</span>
+            <span *ngIf="selectedPlanetariumObj?.planetariumId === pl.planetariumId" class="pl-vcard-selected-lbl">✓ Selected</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="pl-grid-hint" *ngIf="!planetariumsLoading && planetariums.length > 0">
+      🏛️ Click any card to select and proceed to show booking
+    </p>
+  </div><!-- /step 1 -->
+
+
+  <!-- ═══════════════════════════════════════════════════════════
+       STEP 2 — SELECT DATE & SHOW
+  ════════════════════════════════════════════════════════════════ -->
+  <div class="step-content" *ngIf="currentStep===2">
+    <div class="step1-header">
+      <div class="step1-header-top">
+        <div>
+          <h2 class="step-title">Select <span>Date &amp; Show</span></h2>
+          <p class="step-subtitle">Choose your preferred show timing at <strong>{{ selectedPlanetarium.name }}</strong></p>
+        </div>
+        <div class="selected-slot-summary" *ngIf="selectedSlot">
+          <span class="selected-label">✓ Selected</span>
+          <span class="selected-sep">·</span>
+          <span class="slot-name-with-badges">
+            <span class="selected-val">{{ selectedSlot.showName }}</span>
+            <span class="summary-inline-badge" [class.badge-2d]="selectedSlot.type==='2D'" [class.badge-3d]="selectedSlot.type==='3D'">{{ selectedSlot.type }}</span>
+            <span class="summary-inline-badge">{{ selectedSlot.language }}</span>
+          </span>
+          <span class="selected-sep">·</span>
+          <span class="selected-val">{{ selectedSlot.time }}</span>
+          <span class="selected-sep">·</span>
+          <span class="selected-val">{{ selectedDateLabel }}</span>
+        </div>
+      </div>
+    </div>
+    <div class="step1-body">
+      <div class="calendar-panel">
+        <div class="cal-header">
+          <button class="cal-nav" (click)="prevMonth()">&#8249;</button>
+          <span class="cal-month-label">{{ monthLabel }}</span>
+          <button class="cal-nav" (click)="nextMonth()">&#8250;</button>
+        </div>
+        <div class="cal-weekdays"><span *ngFor="let d of weekDays">{{ d }}</span></div>
+        <div class="cal-grid">
+          <div *ngFor="let cell of calendarCells" class="cal-cell"
+               [class.empty]="!cell.date" [class.past]="cell.isPast" [class.today]="cell.isToday"
+               [class.selected]="cell.date !== null && isSameDay(cell.date, selectedDate)"
+               (click)="cell.date && !cell.isPast ? selectDate(cell.date) : null">
+            <span *ngIf="cell.date">{{ cell.date.getDate() }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="shows-panel">
+        <div class="shows-panel-header">
+          <h3 class="shows-panel-title">Available Shows <span class="shows-date-label">— {{ selectedDateLabel }}</span></h3>
+          <span class="shows-count-badge" *ngIf="!showTimingsLoading">{{ showTimings.length }} time slots</span>
+          <span class="shows-count-badge" *ngIf="showTimingsLoading">Loading...</span>
+        </div>
+        <div *ngIf="showTimingsLoading" style="text-align:center;padding:2rem;color:#64748b;font-size:.8rem">
+          🔄 Loading show timings...
+        </div>
+        <div class="show-slots-list" *ngIf="!showTimingsLoading">
+          <div *ngFor="let timing of showTimings"
+               class="show-slot"
+               [class.selected]="selectedTiming?.id === timing.id"
+               (click)="selectTiming(timing)">
+            <div class="slot-left">
+              <div class="slot-time-row">
+                <span class="slot-clock-icon">⏰</span>
+                <span class="slot-time">{{ timing.showTime }}</span>
+                <span *ngIf="selectedTiming?.id === timing.id && selectedSlot"
+                      style="font-size:.65rem;font-weight:700;background:#d1fae5;color:#065f46;padding:.1rem .35rem;border-radius:4px;margin-left:.25rem">
+                  ✓ Selected
+                </span>
+              </div>
+              <ng-container *ngIf="selectedTiming?.id === timing.id">
+                <div *ngIf="dayScheduleLoading" style="font-size:.7rem;color:#64748b;padding:.35rem 0">🔄 Loading shows...</div>
+                <div *ngIf="!dayScheduleLoading && daySchedule.length === 0" style="font-size:.72rem;color:#94a3b8;padding:.35rem 0">No shows available for this slot.</div>
+                <div *ngFor="let slot of daySchedule"
+                     class="show-slot-inner"
+                     [class.show-slot-inner-selected]="selectedSlot?.showTimeId === slot.showTimeId"
+                     (click)="selectSlot(slot); $event.stopPropagation()"
+                     style="margin-top:.4rem;padding:.4rem .5rem;border:1.5px solid #e2e8f0;border-radius:6px;background:#fafbff;cursor:pointer;transition:all .15s"
+                     [style.borderColor]="selectedSlot?.showTimeId === slot.showTimeId ? '#1a9af5' : '#e2e8f0'"
+                     [style.background]="selectedSlot?.showTimeId === slot.showTimeId ? '#e0f2fe' : '#fafbff'">
+                  <div class="slot-time-row">
+                    <span class="slot-show-name">{{ slot.showName }}</span>
+                    <span class="slot-badge" [class.badge-2d]="slot.showType==='2D'" [class.badge-3d]="slot.showType==='3D'">{{ slot.showType }}</span>
+                    <span class="slot-lang-badge">{{ slot.showLanguage }}</span>
+                  </div>
+                  <div class="slot-seats-row" style="margin-top:.25rem">
+                    <span class="slot-seats-text"
+                          [class.seats-ok]="slot.remainseat > slot.maxSeats * 0.5"
+                          [class.seats-low]="slot.remainseat > 0 && slot.remainseat <= slot.maxSeats * 0.2"
+                          [class.seats-full]="slot.remainseat === 0">
+                      {{ slot.remainseat === 0 ? 'Housefull' : slot.remainseat + ' seats left' }}
+                    </span>
+                    <div class="seats-bar-track">
+                      <div class="seats-bar-fill"
+                           [class.fill-green]="slot.remainseat > slot.maxSeats * 0.5"
+                           [class.fill-orange]="slot.remainseat > 0 && slot.remainseat <= slot.maxSeats * 0.5"
+                           [class.fill-red]="slot.remainseat === 0"
+                           [style.width.%]="(slot.remainseat / slot.maxSeats) * 100"></div>
+                    </div>
+                  </div>
+                  <div class="slot-meta-row" style="margin-top:.2rem">
+                    <span class="slot-meta-item">⏱ {{ slot.durationMinutes }} mins</span>
+                    <span class="slot-meta-item" style="margin-left:.5rem">({{ slot.remainseat }}/{{ slot.maxSeats }})</span>
+                  </div>
+                </div>
+              </ng-container>
+            </div>
+            <div class="slot-right">
+              <span class="slot-arrow" *ngIf="selectedTiming?.id !== timing.id">→</span>
+              <span class="slot-arrow" *ngIf="selectedTiming?.id === timing.id" style="color:#1a9af5">▾</span>
+            </div>
+          </div>
+        </div>
+        <div *ngIf="!showTimingsLoading && showTimings.length === 0"
+             style="text-align:center;padding:1.5rem;color:#94a3b8;font-size:.8rem">
+          No show timings available for this date.
+        </div>
+      </div>
+    </div>
+    <div class="step1-footer">
+      <button class="btn-back" (click)="currentStep = 1">← Back</button>
+      <button class="btn-next" [disabled]="!selectedSlot" (click)="goToStep3()">Continue to Details →</button>
+    </div>
+  </div><!-- /step 2 -->
+
+
+  <!-- ═══════════════════════════════════════════════════════════
+       STEP 3 — VISITOR DETAILS
+  ════════════════════════════════════════════════════════════════ -->
+  <div *ngIf="currentStep===3" class="bk-content">
+
+    <div class="bk-step-topbar">
+      <button class="bk-back-arrow" (click)="currentStep = 2">&#8592;</button>
+      <div class="bk-step-topbar-title">
+        <h2>Visitor Details</h2>
+        <p *ngIf="selectedSlot">{{ selectedPlanetarium.name }} · {{ selectedDateLabel }} at {{ selectedSlot.time }}</p>
+      </div>
+    </div>
+
+    <!-- Info bar -->
+    <div class="bk-infobar" *ngIf="selectedSlot">
+      <div class="bk-infobar-item">
+        <div class="bk-infobar-icon-wrap bk-infobar-venue-color">🏛️</div>
+        <div class="bk-infobar-text"><span class="bk-infobar-label">Planetarium</span><span class="bk-infobar-value">{{ selectedPlanetarium.name }}</span></div>
+      </div>
+      <div class="bk-infobar-divider"></div>
+      <div class="bk-infobar-item">
+        <div class="bk-infobar-icon-wrap bk-infobar-date-color">📅</div>
+        <div class="bk-infobar-text"><span class="bk-infobar-label">Date</span><span class="bk-infobar-value">{{ selectedDateLabel }}</span></div>
+      </div>
+      <div class="bk-infobar-divider"></div>
+      <div class="bk-infobar-item">
+        <div class="bk-infobar-icon-wrap bk-infobar-time-color">🕐</div>
+        <div class="bk-infobar-text"><span class="bk-infobar-label">Show Time</span><span class="bk-infobar-value">{{ selectedSlot.time }}</span></div>
+      </div>
+      <div class="bk-infobar-divider"></div>
+      <div class="bk-infobar-item bk-infobar-item-show">
+        <div class="bk-infobar-icon-wrap bk-infobar-show-color">🎬</div>
+        <div class="bk-infobar-text">
+          <span class="bk-infobar-label">Selected Show</span>
+          <span class="bk-infobar-value bk-infobar-show-name">
+            <span class="bk-infobar-type-pill" [class.bk-pill-2d]="selectedSlot.type==='2D'" [class.bk-pill-3d]="selectedSlot.type==='3D'">{{ selectedSlot.type }}</span>
+            {{ selectedSlot.showName }}
+            <span class="bk-infobar-lang-pill">{{ selectedSlot.language }}</span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════
+         BOOKING TYPE DROPDOWN — FULLY DYNAMIC FROM API
+         Uses bookingTypes[] loaded from /api/booking-types.
+         Each item has: id, bookingKey, title, description, icon,
+                        priority, range, visitorRange
+    ═══════════════════════════════════════════════════════════════ -->
+    <div class="bk-bt-dropdown-card">
+
+      <!-- Trigger button -->
+      <div class="bk-bt-trigger"
+           [class.bk-bt-trigger-open]="showBookingDropdown"
+           (click)="showBookingDropdown = !showBookingDropdown">
+
+        <ng-container *ngIf="!selectedBookingTypeObj">
+          <span class="bk-bt-trigger-icon">🎟️</span>
+          <div class="bk-bt-trigger-text">
+            <span class="bk-bt-opt-title">Select Category</span>
+            <span class="bk-bt-opt-desc">Choose your booking type</span>
+          </div>
+          <span class="bk-bt-chevron" [class.bk-bt-chevron-open]="showBookingDropdown">▾</span>
+        </ng-container>
+
+        <ng-container *ngIf="selectedBookingTypeObj && !showBookingDropdown">
+          <!-- Icon from API -->
+          <span class="bk-bt-trigger-icon">{{ selectedBookingTypeObj.icon }}</span>
+          <div class="bk-bt-trigger-text">
+            <span class="bk-bt-opt-title">{{ selectedBookingTypeObj.title }}</span>
+            <span class="bk-bt-opt-desc">{{ selectedBookingTypeObj.description }}</span>
+          </div>
+          <!-- Range chip from API (e.g. "1-24", "25-99", "100+") -->
+          <span class="bk-bt-price-pill"
+                [class.bk-bt-price-green]="isGroupMode">
+            {{ selectedBookingTypeObj.range || selectedBookingTypeObj.visitorRange || '' }}
+          </span>
+          <span class="bk-bt-change-label">Change ▾</span>
+        </ng-container>
+
+        <ng-container *ngIf="selectedBookingTypeObj && showBookingDropdown">
+          <span class="bk-bt-trigger-icon">{{ selectedBookingTypeObj.icon }}</span>
+          <div class="bk-bt-trigger-text">
+            <span class="bk-bt-opt-title">{{ selectedBookingTypeObj.title }}</span>
+            <span class="bk-bt-opt-desc">{{ selectedBookingTypeObj.description }}</span>
+          </div>
+          <span class="bk-bt-chevron bk-bt-chevron-open">▾</span>
+        </ng-container>
+
+      </div><!-- /trigger -->
+
+      <!-- Dropdown panel — iterate API bookingTypes[] -->
+      <div class="bk-bt-panel" [class.bk-bt-panel-open]="showBookingDropdown">
+
+        <ng-container *ngFor="let type of bookingTypes; let i = index">
+
+          <div class="bk-bt-option"
+               [class.bk-bt-option-active]="selectedBookingTypeObj?.bookingKey === type.bookingKey"
+               (click)="selectBookingType(type)">
+
+            <!-- Icon from API -->
+            <span class="bk-bt-opt-icon"
+                  [class.bk-bt-icon-general]="type.bookingKey === 'general'"
+                  [class.bk-bt-icon-student]="type.bookingKey === 'student_group' || type.bookingKey === 'student_group100'"
+                  [class.bk-bt-icon-gengrp]="type.bookingKey === 'general_group'">
+              {{ type.icon }}
+            </span>
+
+            <div class="bk-bt-opt-body">
+              <!-- Title from API -->
+              <div class="bk-bt-opt-title">{{ type.title }}</div>
+              <!-- Description from API -->
+              <div class="bk-bt-opt-desc">{{ type.description }}</div>
+              <!-- Tags: range from API -->
+              <div class="bk-bt-opt-tags" *ngIf="type.range || type.visitorRange">
+                <span class="bk-bt-tag">{{ type.range || type.visitorRange }}</span>
+              </div>
+            </div>
+
+            <!-- Active check -->
+            <span *ngIf="selectedBookingTypeObj?.bookingKey === type.bookingKey"
+                  class="bk-bt-opt-check bk-bt-opt-check-on">✓</span>
+
+          </div>
+
+          <!-- Divider between options (not after last) -->
+          <div class="bk-bt-opt-divider" *ngIf="i < bookingTypes.length - 1"></div>
+
+        </ng-container>
+
+        <!-- Loading state while API call is pending -->
+        <div *ngIf="bookingTypes.length === 0"
+             style="padding:.75rem 1rem;font-size:.8rem;color:#64748b;text-align:center">
+          🔄 Loading booking types...
+        </div>
+
+      </div><!-- /panel -->
+
+    </div><!-- /bt-dropdown-card -->
+
+    <!-- Group banner — shown when a group booking type is selected -->
+    <div *ngIf="isGroupMode" class="bk-group-banner">
+      <span class="bk-group-banner-icon">{{ selectedBookingTypeObj?.icon }}</span>
+      <div>
+        <strong>{{ selectedBookingTypeObj?.title }}</strong>
+        <span>{{ selectedBookingTypeObj?.description }} — group rates applied</span>
+      </div>
+      <span class="bk-group-rate-chip" [class.bk-general-chip]="isGeneralGroup">
+        {{ isGeneralGroup ? 'General Group' : 'Student Group' }}
+      </span>
+    </div>
+
+    <!-- Minimum visitor alerts -->
+    <div *ngIf="isStudentGroupBooking && getNormalTotal()>0 && getNormalTotal()<(responseData.minStrength||25)"
+         class="bk-min-alert">
+      <span>⚠️</span>
+      <div class="bk-min-alert-text">
+        <strong>Minimum {{ responseData.minStrength || 25 }} students required for Student Group</strong>
+        <span>Currently {{ getNormalTotal() }} added — add {{ (responseData.minStrength||25) - getNormalTotal() }} more to proceed</span>
+      </div>
+      <span class="bk-min-alert-badge">{{ getNormalTotal() }} / {{ responseData.minStrength || 25 }}</span>
+    </div>
+    <div *ngIf="isGeneralGroupBooking && getNormalTotal()>0 && getNormalTotal()<(responseData.minStrength||100)"
+         class="bk-min-alert bk-min-alert-blue">
+      <span>⚠️</span>
+      <div class="bk-min-alert-text">
+        <strong>Minimum {{ responseData.minStrength || 100 }} visitors required for General Group</strong>
+        <span>Currently {{ getNormalTotal() }} added — add {{ (responseData.minStrength||100) - getNormalTotal() }} more to proceed</span>
+      </div>
+      <span class="bk-min-alert-badge">{{ getNormalTotal() }} / {{ responseData.minStrength || 100 }}</span>
+    </div>
+
+    <!-- Ticket selection table -->
+    <div class="bk-card bk-card-tickets">
+      <div class="bk-card-hd">
+        <span class="bk-card-ico">🎟️</span><h3>Select Tickets</h3>
+        <span class="bk-show-type-badge">{{ selectedSlot?.type }} Show</span>
+        <span class="bk-grand-pill" *ngIf="getGrandTotal()>0">{{ getGrandTotal() }} visitor{{ getGrandTotal()===1?'':'s' }}</span>
+      </div>
+      <div class="bk-card-bd bk-card-flush">
+        <div class="bk-vt-scroll">
+          <table class="bk-vt">
+            <thead><tr>
+              <th class="bk-th-type">Visitor Type</th>
+              <th class="bk-th-num">Count</th>
+              <th class="bk-th-num bk-th-auto">Total <span class="bk-auto-badge">Auto</span></th>
+            </tr></thead>
+            <tbody>
+              <!-- Children -->
+              <tr class="bk-vt-row">
+                <td class="bk-vt-type">
+                  <span class="bk-vt-em">🧒</span>
+                  <div>
+                    <div class="bk-vt-name">Children <span class="bk-age-tag">(Below 5 yrs)</span></div>
+                    <div class="bk-vt-sub">₹{{ responseData.childFee || 0 }}/ticket · Birth certificate required</div>
+                  </div>
+                </td>
+                <td class="bk-vt-num">
+                  <div class="bk-ctr">
+                    <button type="button" class="bk-cb bk-cb-minus" (click)="dec('childGeneral')" [disabled]="counts.childGeneral===0">−</button>
+                    <input class="bk-ci" type="number" [(ngModel)]="counts.childGeneral" (ngModelChange)="onCounts()" min="0">
+                    <button type="button" class="bk-cb bk-cb-plus" (click)="inc('childGeneral')">+</button>
+                  </div>
+                </td>
+                <td class="bk-vt-num bk-vt-auto"><span class="bk-auto-val">{{ counts.childGeneral }}</span></td>
+              </tr>
+
+              <!-- Students — hidden for general_group -->
+              <tr class="bk-vt-row" *ngIf="!isGeneralGroupBooking">
+                <td class="bk-vt-type">
+                  <span class="bk-vt-em">🎓</span>
+                  <div>
+                    <div class="bk-vt-name">Students <span class="bk-age-tag">(Below 18 yrs)</span></div>
+                    <div class="bk-vt-sub">
+                      {{ getStudentRateLabel() }}
+                      <ng-container *ngIf="isStudentGroupBooking"> · Min {{ responseData.minStrength || 25 }}</ng-container>
+                    </div>
+                  </div>
+                </td>
+                <td class="bk-vt-num">
+                  <div class="bk-ctr">
+                    <button type="button" class="bk-cb bk-cb-minus" (click)="dec('studentGeneral')"
+                            [disabled]="isStudentGroupBooking ? counts.studentGeneral<=(responseData.minStrength||25) : counts.studentGeneral===0">−</button>
+                    <input class="bk-ci" type="number" [(ngModel)]="counts.studentGeneral" (ngModelChange)="onCounts()" min="0">
+                    <button type="button" class="bk-cb bk-cb-plus" (click)="inc('studentGeneral')">+</button>
+                  </div>
+                </td>
+                <td class="bk-vt-num bk-vt-auto"><span class="bk-auto-val">{{ counts.studentGeneral }}</span></td>
+              </tr>
+
+              <!-- Visitors / Adults -->
+              <tr class="bk-vt-row">
+                <td class="bk-vt-type">
+                  <span class="bk-vt-em">🧑</span>
+                  <div>
+                    <div class="bk-vt-name">
+                      <ng-container *ngIf="isStudentGroupBooking">Persons</ng-container>
+                      <ng-container *ngIf="!isStudentGroupBooking">Visitors</ng-container>
+                      <span class="bk-age-tag">(Above 18 yrs)</span>
+                    </div>
+                    <div class="bk-vt-sub">
+                      {{ getAdultRateLabel() }}
+                      <ng-container *ngIf="isGeneralGroupBooking"> · Min {{ responseData.minStrength || 100 }}</ng-container>
+                    </div>
+                  </div>
+                </td>
+                <td class="bk-vt-num">
+                  <div class="bk-ctr">
+                    <button type="button" class="bk-cb bk-cb-minus" (click)="dec('adultGeneral')"
+                            [disabled]="isGeneralGroupBooking ? counts.adultGeneral<=(responseData.minStrength||100) : counts.adultGeneral===0">−</button>
+                    <input class="bk-ci" type="number" [(ngModel)]="counts.adultGeneral" (ngModelChange)="onCounts()" min="0">
+                    <button type="button" class="bk-cb bk-cb-plus" (click)="inc('adultGeneral')">+</button>
+                  </div>
+                </td>
+                <td class="bk-vt-num bk-vt-auto"><span class="bk-auto-val">{{ counts.adultGeneral }}</span></td>
+              </tr>
+
+              <!-- Divyang — hidden for general_group -->
+              <tr class="bk-vt-row bk-vt-row-divyang" *ngIf="!isGeneralGroupBooking">
+                <td class="bk-vt-type">
+                  <span class="bk-vt-em">♿</span>
+                  <div>
+                    <div class="bk-vt-name bk-vt-name-divyang">Divyang <span class="bk-age-tag bk-age-tag-divyang">(PwD)</span></div>
+                    <div class="bk-vt-sub">₹{{ responseData.divyangFee || 0 }}/ticket · Disability certificate required</div>
+                  </div>
+                </td>
+                <td class="bk-vt-num">
+                  <div class="bk-ctr">
+                    <button type="button" class="bk-cb bk-cb-minus" (click)="dec('adultDivyang')" [disabled]="counts.adultDivyang===0">−</button>
+                    <input class="bk-ci" type="number" [(ngModel)]="counts.adultDivyang" (ngModelChange)="onCounts()" min="0">
+                    <button type="button" class="bk-cb bk-cb-plus bk-cb-plus-dvg" (click)="inc('adultDivyang')">+</button>
+                  </div>
+                </td>
+                <td class="bk-vt-num bk-vt-auto bk-vt-auto-dvg"><span class="bk-auto-val bk-auto-val-dvg">{{ counts.adultDivyang }}</span></td>
+              </tr>
+
+              <!-- Grand Total row -->
+              <tr class="bk-vt-total">
+                <td class="bk-vt-total-lbl">🎟️ Grand Total</td>
+                <td class="bk-vt-total-val"></td>
+                <td class="bk-vt-total-val bk-grand-total-cell">
+                  {{ getGrandTotal() }}
+                  <span *ngIf="isGroupMode" class="bk-group-chip">Group</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Children detail rows -->
+        <div *ngIf="childRows.length>0" class="bk-dp bk-dp-child">
+          <div class="bk-dp-hd"><span>🧒</span><strong>Children Details</strong><span class="bk-dp-cnt bk-dp-cnt-child">{{ childRows.length }} children</span><span class="bk-dp-note">Birth certificate required</span></div>
+          <div class="bk-dp-tbl-wrap">
+            <table class="bk-dt">
+              <thead><tr><th>#</th><th>Name *</th><th>DOB *</th><th>Certificate No.</th><th>Age *</th><th>Upload</th></tr></thead>
+              <tbody>
+                <tr *ngFor="let c of childRows; let i=index">
+                  <td class="bk-sno">{{ i+1 }}</td>
+                  <td><input class="bk-ti" type="text" [(ngModel)]="c.name" placeholder="Full name"></td>
+                  <!-- <td><input class="bk-ti bk-ti-xs" type="number" [(ngModel)]="c.age" min="0" max="5" (ngModelChange)="validateChildAge(c)" placeholder="0-5"></td> -->
+                  <td><input class="bk-ti" type="date" [max]="todayIso" [(ngModel)]="c.dob" (ngModelChange)="setAgeFromDob($event, c)"></td>
+                  <td><input class="bk-ti" type="text" [(ngModel)]="c.certNo" placeholder="Cert. number"></td>
+                  <td><input class="bk-ti bk-ti-xs" type="number" [(ngModel)]="c.age" min="0" max="5" (ngModelChange)="validateChildAge(c)" placeholder="0-5"></td>
+                  <td>
+                    <div class="bk-upf" (click)="triggerFile('cf_'+i)">
+                      <ng-container *ngIf="!c.file">📤 <span class="bk-up-lbl">Upload</span></ng-container>
+                      <ng-container *ngIf="c.file"><span class="bk-up-ok">✓</span> {{ c.file.name }} <button class="bk-up-rm" (click)="rmFile(c,'file',$event)">×</button></ng-container>
+                    </div>
+                    <input type="file" [id]="'cf_'+i" accept=".pdf,.jpg,.jpeg,.png" style="display:none" (change)="onChildFile($event,c)">
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Student detail rows (General Booking only) -->
+        <div *ngIf="isGeneralBooking && studentRows.length>0" class="bk-dp bk-dp-student">
+          <div class="bk-dp-hd"><span>🎓</span><strong>Student Details</strong><span class="bk-dp-cnt bk-dp-cnt-student">{{ studentRows.length }} students</span><span class="bk-dp-note">Individual ID required</span></div>
+          <div class="bk-dp-tbl-wrap">
+            <table class="bk-dt">
+              <thead><tr><th>#</th><th>Name *</th><th>Age *</th><th>ID Type *</th><th>ID Number *</th><th>Upload</th></tr></thead>
+              <tbody>
+                <tr *ngFor="let s of studentRows; let i=index">
+                  <td class="bk-sno">{{ i+1 }}</td>
+                  <td><input class="bk-ti" type="text" [(ngModel)]="s.name" placeholder="Full name"></td>
+                  <td><input class="bk-ti bk-ti-xs" type="number" [(ngModel)]="s.age" min="1" max="18" placeholder="1-18" (ngModelChange)="s.age = clampAge($event)"></td>
+                  <td>
+                    <!-- Dynamic ID types from API -->
+                    <select class="bk-ti bk-ti-sel" [(ngModel)]="s.idType">
+                      <option value="">— Select type —</option>
+                      <option *ngFor="let p of idTypesStudent" [value]="p.id">{{ p.type }}</option>
+                    </select>
+                  </td>
+                  <td><input class="bk-ti" type="text" [(ngModel)]="s.idNumber" placeholder="ID number"></td>
+                  <td>
+                    <div class="bk-upf" (click)="triggerFile('sf_'+i)">
+                      <ng-container *ngIf="!s.certFile">📤 <span class="bk-up-lbl">Upload</span></ng-container>
+                      <ng-container *ngIf="s.certFile"><span class="bk-up-ok">✓</span> {{ s.certFile.name }} <button class="bk-up-rm" (click)="rmFile(s,'certFile',$event)">×</button></ng-container>
+                    </div>
+                    <input type="file" [id]="'sf_'+i" accept=".pdf,.jpg,.jpeg,.png" style="display:none" (change)="onStudentFile($event,s)">
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Divyang detail rows -->
+        <div *ngIf="counts.adultDivyang>0" class="bk-dp bk-dp-divyang">
+          <div class="bk-dp-hd"><span>♿</span><strong>Divyang (PwD) Details</strong><span class="bk-dp-cnt bk-dp-cnt-divyang">{{ counts.adultDivyang }} persons</span></div>
+          <div class="bk-dp-tbl-wrap">
+            <table class="bk-dt">
+              <thead><tr><th>#</th><th>Name *</th>
+                <th>Disability Certificate *</th></tr></thead>
+              <tbody>
+                <tr *ngFor="let d of divyangRows; let i=index">
+                  <td class="bk-sno">{{ i+1 }}</td>
+                  <td><input class="bk-ti" type="text" [(ngModel)]="d.name" placeholder="Full name"></td>
+                  <!-- <td><input class="bk-ti bk-ti-xs" type="number" [(ngModel)]="d.age" min="1" placeholder="Age"></td> -->
+                  <td>
+                    <div class="bk-upf" (click)="triggerFile('df_'+i)">
+                      <ng-container *ngIf="!d.certFile">📤 <span class="bk-up-lbl">Upload Certificate</span></ng-container>
+                      <ng-container *ngIf="d.certFile"><span class="bk-up-ok">✓</span> {{ d.certFile.name }} <button class="bk-up-rm" (click)="rmFile(d,'certFile',$event)">×</button></ng-container>
+                    </div>
+                    <input type="file" [id]="'df_'+i" accept=".pdf,.jpg,.jpeg,.png" style="display:none" (change)="onDivyangFile($event,d)">
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Contact Information -->
+    <div class="bk-card bk-card-contact">
+      <div class="bk-card-hd">
+        <span class="bk-card-ico">👤</span><h3>Contact Information</h3>
+        <span *ngIf="isGeneralGroupBooking" class="bk-ci-group-badge bk-gen-badge">General Group · {{ getGrandTotal() }} Visitors</span>
+        <span *ngIf="isStudentGroupBooking"  class="bk-ci-group-badge bk-grp-badge">Student Group · {{ getGrandTotal() }} Visitors</span>
+      </div>
+      <div class="bk-card-bd">
+
+        <!-- General booking contact form -->
+        <ng-container *ngIf="isGeneralBooking">
+          <div class="bk-ci-form2">
+            <div class="bk-fg"><label>Full Name <span class="bk-req">*</span></label><input type="text" [(ngModel)]="contactForm.name" placeholder="Enter full name"></div>
+            <!-- <div class="bk-fg"><label>Phone Number <span class="bk-req">*</span></label><input type="tel" [(ngModel)]="contactForm.phone" placeholder="+91 XXXXX XXXXX" maxlength="10"></div> -->
+            <div class="bk-fg">
+  <label>Phone Number <span class="bk-req">*</span></label>
+
+  <input
+    type="tel"
+    name="mobile"
+    [(ngModel)]="contactForm.phone"
+    (ngModelChange)="contactForm.phone = normalizeMobile($event)"
+    inputmode="numeric"
+    maxlength="10"
+    placeholder="10-digit mobile"
+  />
+</div>
+          </div>
+          <!-- <div class="bk-fg bk-fg-full" style="margin-top:.3rem"><label>Email Address</label><input type="email" [(ngModel)]="contactForm.email" placeholder="your.email@example.com"></div> -->
+          <div class="bk-fg">
+              <label>Email Address <span class="bk-req">*</span></label>
+              <input
+                type="email"
+                name="email"
+                required
+                [(ngModel)]="contactForm.email"
+                placeholder="email@example.com">
+            </div>
+          <div class="bk-fg bk-fg-full" style="margin-top:.3rem"><label>Address</label><textarea [(ngModel)]="contactForm.address" placeholder="Your address" rows="2"></textarea></div>
+          <div class="bk-upload-doc-section" style="margin-top:.5rem">
+            <div class="bk-upload-doc-title"><span>📎</span><span>Upload Document</span><span class="bk-optional-badge">Optional</span></div>
+            <div class="bk-ci-form2" style="margin-top:.4rem">
+              <div class="bk-fg">
+                <label>Document Type</label>
+                <!-- Dynamic ID types from API -->
+                <select [(ngModel)]="contactForm.uploadDocType">
+                  <option value="">— Select type —</option>
+                  <option *ngFor="let p of idTypesGeneral" [value]="p.id">{{ p.type }}</option>
+                </select>
+              </div>
+              <div class="bk-fg">
+                <label>Upload File</label>
+                <div class="bk-upload-doc-row" (click)="contactFileRef.click()">
+                  <div class="bk-upload-checkbox-label">
+                    <span class="bk-upload-icon">📤</span>
+                    <ng-container *ngIf="!contactForm.idFile"><span class="bk-upload-text">PDF / JPG / PNG · max 5 MB</span></ng-container>
+                    <ng-container *ngIf="contactForm.idFile"><span class="bk-up-ok">✓</span><span class="bk-upload-text">{{ contactForm.idFile.name }}</span><button class="bk-up-rm" (click)="rmContactFile($event)">×</button></ng-container>
+                  </div>
+                </div>
+                <input #contactFileRef type="file" accept=".pdf,.jpg,.jpeg,.png" style="display:none" (change)="onContactFile($event)">
+              </div>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- Student Group contact form -->
+        <ng-container *ngIf="isStudentGroupBooking">
+          <div class="bk-ci-form2">
+            <div class="bk-fg"><label>Full Name <span class="bk-req">*</span></label><input type="text" [(ngModel)]="groupInfo.fullName" placeholder="Contact person full name"></div>
+            <div class="bk-fg">
+  <label>Mobile Number <span class="bk-req">*</span></label>
+
+  <input
+    type="tel"
+    name="mobile"
+    [(ngModel)]="groupInfo.mobile"
+    (ngModelChange)="groupInfo.mobile = normalizeMobile($event)"
+    inputmode="numeric"
+    maxlength="10"
+    placeholder="10-digit mobile"
+  />
+</div>
+            <div class="bk-fg"><label>School Name <span class="bk-req">*</span></label><input type="text" [(ngModel)]="groupInfo.schoolName" placeholder="School / college name"></div>
+            <div class="bk-fg">
+              <label>Email Address <span class="bk-req">*</span></label>
+              <input
+                type="email"
+                name="email"
+                required
+                [(ngModel)]="groupInfo.email"
+                placeholder="email@example.com">
+            </div>
+          </div>
+          <div class="bk-fg bk-fg-full" style="margin-top:.3rem"><label>School Address <span class="bk-req">*</span></label><textarea [(ngModel)]="groupInfo.schoolAddress" placeholder="School / college address" rows="2"></textarea></div>
+          <div style="margin-top:.5rem">
+            <div class="bk-upload-doc-row" (click)="grpNormalFileRef.click()">
+              <div class="bk-upload-checkbox-label">
+                <span class="bk-upload-icon">📤</span>
+                <ng-container *ngIf="!groupInfo.certFile"><span class="bk-upload-text">Upload Certificate or School Letter · PDF / JPG / PNG</span><span class="bk-optional-badge" style="background:#dc2626">Required</span></ng-container>
+                <ng-container *ngIf="groupInfo.certFile"><span class="bk-up-ok">✓</span><span class="bk-upload-text">{{ groupInfo.certFile.name }}</span><button class="bk-up-rm" (click)="rmGrpCert($event)">×</button></ng-container>
+              </div>
+            </div>
+            <input #grpNormalFileRef type="file" accept=".pdf,.jpg,.jpeg,.png" style="display:none" (change)="onGrpCert($event)">
+          </div>
+        </ng-container>
+
+        <!-- General Group contact form -->
+        <ng-container *ngIf="isGeneralGroupBooking">
+          <div class="bk-fg" style="margin-bottom:.3rem"><label>Full Name <span class="bk-req">*</span></label><input type="text" [(ngModel)]="groupInfo.leaderName" placeholder="Full name"></div>
+          <div class="bk-ci-form2">
+            <div class="bk-fg">
+                <label>Mobile Number <span class="bk-req">*</span></label>
+
+                <input
+                  type="tel"
+                  name="mobile"
+                  [(ngModel)]="groupInfo.mobile"
+                  (ngModelChange)="groupInfo.mobile = normalizeMobile($event)"
+                  inputmode="numeric"
+                  maxlength="10"
+                  placeholder="10-digit mobile"
+                />
+              </div>
+            <div class="bk-fg">
+              <label>Email Address <span class="bk-req">*</span></label>
+              <input
+                type="email"
+                name="email"
+                required
+                [(ngModel)]="groupInfo.email"
+                placeholder="email@example.com">
+            </div>
+          </div>
+          <div class="bk-ci-form2" style="margin-top:.3rem">
+            <div class="bk-fg"><label>Organisation Name <span class="bk-req">*</span></label><input type="text" [(ngModel)]="groupInfo.orgName" placeholder="Company / Organisation name"></div>
+            <div class="bk-fg"><label>Organisation Address <span class="bk-req">*</span></label><input type="text" [(ngModel)]="groupInfo.address" placeholder="Full address"></div>
+          </div>
+          <div class="bk-ci-form2" style="margin-top:.4rem">
+            <div class="bk-fg">
+              <label>Document Type <span class="bk-req">*</span></label>
+              <select [(ngModel)]="groupInfo.docType">
+                <option value="">— Select —</option>
+                <option value="org_letter">Organisation Letter</option>
+                <option value="aadhar">Aadhar Card</option>
+                <option value="pan">PAN Card</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div class="bk-fg">
+              <label>Upload File <span class="bk-req">*</span></label>
+              <div class="bk-upload-doc-row" (click)="genGrpFileRef.click()">
+                <div class="bk-upload-checkbox-label">
+                  <span class="bk-upload-icon">📤</span>
+                  <ng-container *ngIf="!groupInfo.certFile"><span class="bk-upload-text">PDF / JPG / PNG · max 5 MB</span></ng-container>
+                  <ng-container *ngIf="groupInfo.certFile"><span class="bk-up-ok">✓</span><span class="bk-upload-text">{{ groupInfo.certFile.name }}</span><button class="bk-up-rm" (click)="rmGrpCert($event)">×</button></ng-container>
+                </div>
+              </div>
+              <input #genGrpFileRef type="file" accept=".pdf,.jpg,.jpeg,.png" style="display:none" (change)="onGrpCert($event)">
+            </div>
+          </div>
+        </ng-container>
+
+      </div>
+    </div>
+
+    <!-- Booking Summary -->
+    <div class="bk-card bk-card-amount-summary">
+      <div class="bk-card-hd"><span class="bk-card-ico">🧾</span><h3>Booking Summary</h3></div>
+      <div class="bk-card-bd bk-summary-rows">
+        <div class="bk-summary-row" *ngIf="counts.childGeneral>0"><span>Children × {{ counts.childGeneral }}</span><strong class="bk-free-lbl">Free</strong></div>
+        <div class="bk-summary-row" *ngIf="counts.studentGeneral>0"><span>Students × {{ counts.studentGeneral }}</span><strong>₹{{ counts.studentGeneral * getStudentRate() }}</strong></div>
+        <div class="bk-summary-row" *ngIf="counts.adultGeneral>0"><span>Visitors × {{ counts.adultGeneral }}</span><strong>₹{{ counts.adultGeneral * getAdultRate() }}</strong></div>
+        <div class="bk-summary-row" *ngIf="counts.adultDivyang>0"><span>Divyang (PwD) × {{ counts.adultDivyang }}</span><strong>₹{{ counts.adultDivyang * getDivyangRate() }}</strong></div>
+        <div class="bk-summary-divider"></div>
+        <div class="bk-summary-row bk-summary-total"><span>Total Amount</span><strong>₹{{ getSubtotal() }}</strong></div>
+      </div>
+    </div>
+
+    <div class="bk-footer-bar bk-footer-right">
+      <div *ngIf="getProceedBlockReason()" class="bk-hint-bar">{{ getProceedBlockReason() }}</div>
+      <button class="bk-btn bk-btn-confirm" (click)="confirmBooking()" [disabled]="!canProceed()">
+        📋 Confirm &amp; Pay ₹{{ getSubtotal() }}
+      </button>
+    </div>
+
+        <!-- Loader Overlay -->
+<div class="bk-loader-backdrop" *ngIf="saving">
+  <div class="bk-loader">
+    <!-- From Uiverse.io by barisdogansutcu -->
+    <svg viewBox="25 25 50 50">
+      <circle r="20" cy="50" cx="50"></circle>
+    </svg>
+  </div>
+</div>
+
+  </div><!-- /step 3 -->
+
+
+  <!-- ═══════════════════════════════════════════════════════════
+       STEP 4 — PAYMENT METHOD
+  ════════════════════════════════════════════════════════════════ -->
+  <div *ngIf="currentStep===4" class="bk-content">
+    <div class="bk-step-topbar">
+      <button class="bk-back-arrow" (click)="goToStep(3)">&#8592;</button>
+      <div class="bk-step-topbar-title">
+        <h2>Choose Payment Method</h2>
+        <p>Your booking is reserved · Ticket No: {{ bookingId }}</p>
+      </div>
+    </div>
+    <div class="bk-bid-banner">
+      <div class="bk-bid-label">Your Booking Reference No.</div>
+      <div class="bk-bid-value">{{ bookingId }}</div>
+      <div class="bk-bid-sub">⏳ Payment Pending — select payment method below</div>
+    </div>
+    <div class="bk-resume-details-card">
+      <div class="bk-resume-details-hd">
+        <span>📋</span><strong>Booking Details</strong>
+        <span class="bk-resume-details-badge">{{ selectedBookingTypeObj?.title }}</span>
+      </div>
+      <div class="bk-resume-details-grid">
+        <div class="bk-rd-row"><span>🎬 Show</span><strong>{{ selectedSlot?.showName }}</strong></div>
+        <div class="bk-rd-row"><span>📅 Date &amp; Time</span><strong>{{ selectedDateLabel }} at {{ selectedSlot?.time }}</strong></div>
+        <div class="bk-rd-row"><span>🏛️ Venue</span><strong>{{ selectedPlanetarium.name }}</strong></div>
+        <div class="bk-rd-row"><span>🎥 Type</span><strong>{{ selectedSlot?.type }} · {{ selectedSlot?.language }}</strong></div>
+        <div class="bk-rd-row" *ngIf="counts.childGeneral>0"><span>🧒 Children</span><strong>{{ counts.childGeneral }} (Free)</strong></div>
+        <div class="bk-rd-row" *ngIf="counts.studentGeneral>0"><span>🎓 Students</span><strong>{{ counts.studentGeneral }}</strong></div>
+        <div class="bk-rd-row" *ngIf="counts.adultGeneral>0"><span>🧑 Visitors</span><strong>{{ counts.adultGeneral }} </strong></div>
+        <div class="bk-rd-row" *ngIf="counts.adultDivyang>0"><span>♿ Divyang</span><strong>{{ counts.adultDivyang }} </strong></div>
+        <div class="bk-rd-row bk-rd-total"><span>💰 Total Amount</span><strong>₹{{ getSubtotal() }}</strong></div>
+        <div class="bk-rd-row" *ngIf="isGeneralBooking && contactForm.name"><span>👤 Name</span><strong>{{ contactForm.name }}</strong></div>
+        <div class="bk-rd-row" *ngIf="isGeneralBooking && contactForm.phone"><span>📞 Phone</span><strong>{{ contactForm.phone }}</strong></div>
+        <div class="bk-rd-row" *ngIf="isStudentGroupBooking && groupInfo.schoolName"><span>🏫 School</span><strong>{{ groupInfo.schoolName }}</strong></div>
+        <div class="bk-rd-row" *ngIf="isGeneralGroupBooking && groupInfo.orgName"><span>🏢 Organisation</span><strong>{{ groupInfo.orgName }}</strong></div><div class="bk-rd-row"
+     *ngIf="isGeneralGroupBooking && groupInfo.orgName"
+     [class.bk-pay-selected]="isResumedBooking">
+  <span>💵 Payment Mode</span>
+  <strong>{{ paymentMethod === 'counter' ? 'CASH' : paymentMethod === 'online' ? 'ONLINE' : paymentMethod }}</strong>
+</div>
+      </div>
+      <div class="bk-pay-counter-note"
+           style="margin:.5rem 0 0"
+           *ngIf="isResumedBooking && paymentMethod === 'counter'">
+        <span>ℹ️</span>
+        <span>You have selected Pay at Counter. If you wish to change your option, you can pay online.</span>
+      </div>
+      <div class="bk-pay-counter-note"
+           style="margin:.5rem 0 0"
+           *ngIf="selectedSlot?.type == '3D'">
+        <span>ℹ️</span>
+        <span>If the 3D glasses are stolen or lost, A fine of 5000 will be charged</span>
+      </div>
+    </div>
+    <div class="bk-pay-choice-label">Select how you'd like to pay:</div>
+    <!-- <div style="font-size:12px;color:red">paymentMethod = {{ paymentMethod }}</div> -->
+    <div class="bk-pay-choice-cards">
+  <div
+    class="bk-pay-choice-card bk-pay-online"
+    [class.bk-pay-selected]="paymentMethod === 'online'"
+    (click)="selectPayment('online')">
+    <div class="bk-pay-choice-icon">💳</div>
+    <div class="bk-pay-choice-body">
+      <div class="bk-pay-choice-title">Online Payment</div>
+      <div class="bk-pay-choice-desc">UPI · Net Banking · Credit / Debit Card</div>
+      <div class="bk-pay-choice-tags">
+        <span class="bk-pay-badge bk-pay-badge-upi">UPI</span>
+        <span class="bk-pay-badge bk-pay-badge-card">Card</span>
+      </div>
+    </div>
+    <div class="bk-pay-choice-arrow">→</div>
+  </div>
+
+  <div
+    class="bk-pay-choice-card bk-pay-counter"
+    [class.bk-pay-selected]="isResumedBooking && paymentMethod === 'counter'"
+    (click)="selectPayment('counter')"
+    [class.is-disabled]="isResumedBooking && paymentMethod === 'counter'"
+    >
+    <div class="bk-pay-choice-icon">🏛️</div>
+    <div class="bk-pay-choice-body">
+      <div class="bk-pay-choice-title">Pay at Counter</div>
+      <div class="bk-pay-choice-desc">Pay cash at the planetarium ticket counter</div>
+      <div class="bk-pay-choice-tags">
+        <span class="bk-pay-badge bk-pay-badge-cash">Cash</span>
+      </div>
+    </div>
+    <div class="bk-pay-choice-arrow">→</div>
+  </div>
+</div>
+    <div class="bk-pay-counter-note" style="margin:.5rem 0 0">
+      <span>ℹ️</span><span>Show your Ticket No. at the counter for cash payment, or proceed online.</span>
+    </div>
+
+    <!-- ✅ Only show for Resume flow -->
+<!-- ✅ Resume-only: Check Status -->
+<div *ngIf="isResumedBooking" style="margin:.75rem 0;">
+
+  <div style="display:flex; gap:.5rem; align-items:center; flex-wrap:wrap;">
+    <button class="bk-btn bk-btn-confirm"
+            type="button"
+            (click)="checkStatusDetails()"
+            [disabled]="statusLoading"
+            [class.bk-pay-selected]="isResumedBooking && paymentMethod === 'online'">
+      {{ statusLoading ? 'Checking...' : 'Check Transactions' }}
+    </button>
+
+    <!-- <small style="color:#6b7280">
+      Ref: <strong>{{ bookingReference || resumeRefId }}</strong>
+    </small> -->
+  </div>
+
+  <div class="bk-resume-error" *ngIf="statusError" style="margin-top:.5rem">
+    ⚠️ {{ statusError }}
+  </div>
+
+  <!-- ✅ Show a proper label/value table (not "0" and JSON string) -->
+  <!-- Works even if API returns object OR [object] -->
+  <ng-container *ngIf="(statusDetails?.[0] || statusDetails) as sd">
+    <table class="bk-vt" style="margin-top:.75rem;">
+  <thead>
+    <tr>
+      <th class="bk-th-type">ID</th>
+      <th class="bk-th-type">Name</th>
+      <!-- <th class="bk-th-type">Merchant Txn No</th> -->
+      <th class="bk-th-type">Total Amount</th>
+      <th class="bk-th-type">Booking Status</th>
+      <th class="bk-th-type">Payment Status</th>
+      <th class="bk-th-type">Created Date</th>
+      <th class="bk-th-type">Action</th>
+    </tr>
+  </thead>
+
+  <tbody>
+    <tr class="bk-vt-row" *ngFor="let sd of statusDetails; let i = index">
+      <td>{{ sd?.id ?? '-' }}</td>
+      <td>{{ sd?.fullName ?? '-' }}</td>
+      <!-- <td class="bk-vt-num bk-vt-auto">{{ sd?.merchantTxnNo ?? '-' }}</td> -->
+      <td>₹{{ sd?.totalAmount ?? '-' }}</td>
+      <td>{{ sd?.bookingStatus ?? '-' }}</td>
+      <td>{{ sd?.paymentStatus ?? '-' }}</td>
+      <td>{{ sd?.cratedDt ?? '-' }}</td>
+
+      <td>
+        <button
+          class="bk-btn bk-btn-confirm"
+          type="button"
+          [disabled]="!sd?.merchantTxnNo"
+          (click)="checkStatusCheck(sd.merchantTxnNo)">
+          Check
+        </button>
+      </td>
+    </tr>
+
+    <!-- optional empty state -->
+    <tr *ngIf="!statusDetails || statusDetails.length === 0">
+      <td colspan="7" style="text-align:center; padding: .75rem;">
+        No records found
+      </td>
+    </tr>
+  </tbody>
+</table>
+  </ng-container>
+
+</div>
+
+<div class="bk-loader-backdrop" *ngIf="saving">
+  <div class="bk-loader">
+    <!-- From Uiverse.io by barisdogansutcu -->
+    <svg viewBox="25 25 50 50">
+      <circle r="20" cy="50" cx="50"></circle>
+    </svg>
+  </div>
+</div>
+  </div><!-- /step 4 -->
+
+
+  <!-- ═══════════════════════════════════════════════════════════
+       STEP 5 — GET TICKET DIGITALLY
+  ════════════════════════════════════════════════════════════════ -->
+  <div *ngIf="currentStep===5" class="bk-content">
+    <div class="bk-step-topbar">
+      <!-- <button class="bk-back-arrow" (click)="goBackToPaymentChoice()">&#8592;</button> -->
+      <div class="bk-step-topbar-title">
+        <h2>🎟️ Get Ticket Digitally</h2>
+        <p>{{ paymentMethod==='online' ? 'Payment confirmed · Your e-ticket is ready' : 'Show Ticket No. at counter to complete payment' }}</p>
+      </div>
+    </div>
+    <div class="bk-confirm-page">
+      <div class="bk-confirm-icon">✓</div>
+      <h2 class="bk-confirm-title">{{ paymentMethod==='online' ? 'Payment Successful!' : 'Your Provisional Ticket is Confirmed!' }}</h2>
+      <p class="bk-confirm-sub">
+        <span *ngIf="paymentMethod==='online'">Payment confirmed · Your e-ticket is ready</span>
+        <span *ngIf="paymentMethod!=='online'">Present your Ticket No. at the counter to complete payment</span>
+      </p>
+      <div class="bk-bid-banner">
+        <div class="bk-bid-label" *ngIf="paymentMethod==='online'">Ticket No.</div>
+        <!-- <div class="bk-bid-label" *ngIf="paymentMethod==='counter'">Reference No.</div> -->
+        <div class="bk-bid-value">{{ contactForm.ticketNo || bookingId }}</div>
+        <div class="bk-bid-sub">{{ paymentMethod==='online' ? '✅ Payment Confirmed' : '⏳ Pay ₹' + getSubtotal() + ' at Counter' }}</div>
+      </div>
+      <div class="bk-ticket">
+        <div class="bk-ticket-hd">
+          <div><div class="bk-ticket-venue-lbl">🎟️ E-Ticket</div><div class="bk-ticket-venue">{{ selectedPlanetarium.name }}</div></div>
+          <!-- <div class="bk-ticket-id-wrap"><div class="bk-ticket-id-lbl" >Ticket No.</div><div class="bk-ticket-id" >{{ contactForm.ticketNo || bookingId }}</div></div> -->
+          <div class="bk-ticket-id-wrap"><div class="bk-ticket-id-lbl" *ngIf="paymentMethod==='online'">Ticket No.</div><div class="bk-ticket-id" *ngIf="paymentMethod==='online'" >{{ contactForm.ticketNo || bookingId }}</div></div>
+          <div class="bk-ticket-id-wrap"><div class="bk-ticket-id-lbl" *ngIf="paymentMethod==='counter'">Provisional Ticket No.</div><div class="bk-ticket-id" *ngIf="paymentMethod==='counter'">{{ contactForm.ticketNo || bookingId }}</div></div>
+        </div>
+        <div class="bk-ticket-pay-strip" [class.bk-strip-paid]="paymentMethod==='online'" [class.bk-strip-pending]="paymentMethod!=='online'">
+          <!-- <span *ngIf="paymentMethod==='online'">✅ Payment Status: <strong>PAID</strong></span>
+          <span *ngIf="paymentMethod!=='online'">⏳ Payment Status: <strong>PENDING</strong> — Pay ₹{{ getSubtotal() }} at Counter</span> -->
+        </div>
+        <div class="bk-ticket-body">
+          <div class="bk-ticket-rows">
+            <div class="bk-tk-row"><span>Name</span><strong>{{ isGroupMode ? (isGeneralGroup ? groupInfo.leaderName : groupInfo.fullName) : contactForm.name }}</strong></div>
+            <div class="bk-tk-row"><span>Show</span><strong>{{ selectedSlot?.showName }}</strong></div>
+            <div class="bk-tk-row"><span>Type &amp; Language</span><strong>{{ selectedSlot?.type }} · {{ selectedSlot?.language }}</strong></div>
+            <div class="bk-tk-row"><span>Duration</span><strong>{{ selectedSlot?.duration }}</strong></div>
+            <div class="bk-tk-row"><span>Date &amp; Time</span><strong>{{ selectedDateLabel }} at {{ selectedSlot?.time }}</strong></div>
+            <div class="bk-tk-row"><span>Venue</span><strong>{{ selectedPlanetarium.name }}</strong></div>
+            <div class="bk-tk-row"><span>Booking Type</span><strong>{{ selectedBookingTypeObj?.title }}</strong></div>
+            <div class="bk-tk-row"><span>Total Visitors</span><strong>{{ getGrandTotal() }}</strong></div>
+            <div class="bk-tk-row" *ngIf="counts.childGeneral>0"><span>Children</span><strong>{{ counts.childGeneral }} (Free)</strong></div>
+            <div class="bk-tk-row" *ngIf="counts.studentGeneral>0"><span>Students</span><strong>{{ counts.studentGeneral }}</strong></div>
+            <div class="bk-tk-row" *ngIf="counts.adultGeneral>0"><span>Visitors</span><strong>{{ counts.adultGeneral }}</strong></div>
+            <div class="bk-tk-row" *ngIf="counts.adultDivyang>0"><span>Divyang (PwD)</span><strong>{{ counts.adultDivyang }}</strong></div>
+            <div class="bk-tk-row" *ngIf="isGroupMode"><span>Organisation / School</span><strong>{{ isGeneralGroup ? groupInfo.orgName : groupInfo.schoolName }}</strong></div>
+            <div class="bk-tk-row"><span>Payment Mode</span><strong>{{ paymentMethod==='online' ? '💳 Online (Paid)' : '🏛️ Counter Payment' }}</strong></div>
+            <div class="bk-tk-total bk-tk-row"><span>Amount</span><strong>₹{{ getSubtotal() }}</strong></div>
+          </div>
+          
+        </div>
+        <div class="bk-ticket-footer">
+          <div class="bk-qr-wrap" *ngIf="paymentMethod==='online'">
+            <div class="bk-qr-box">
+              <ng-container *ngIf="qrImageSrc">
+  <img
+    [src]="qrImageSrc"
+    alt="QR Code"
+    style="width:900px;height:200px;object-fit:contain" />
+</ng-container>
+              <ng-container *ngIf="!contactForm.qrImage">QR</ng-container>
+            </div>
+            <p>{{ paymentMethod==='online' ? '📱 Scan at Entry' : 'Show at Counter' }}</p>
+            <small>{{ contactForm.ticketNo || bookingId }}</small>
+          </div>
+          ⚠ Arrive 15 minutes early. Carry a valid ID proof.
+          <span *ngIf="paymentMethod!=='online'"> · Complete payment at ticket counter before show time.</span>
+        </div>
+      </div>
+      <div class="bk-confirm-btns">
+        <button class="bk-btn bk-btn-primary" (click)="downloadTicket()">⬇ Download Ticket</button>
+        <button class="bk-btn bk-btn-secondary" (click)="resendEmail()" *ngIf="(isGroupMode ? groupInfo.email : contactForm.email)">📧 Resend Email</button>
+        <button class="bk-btn bk-btn-success" (click)="resetBooking()">+ New Booking</button>
+      </div>
+    </div>
+  </div><!-- /step 5 -->
+
+
+
+</div><!-- /booking-page -->

@@ -1,0 +1,97 @@
+<div class="container">
+
+  <h2 class="title">Transaction Report</h2>
+
+  <!-- FILTER -->
+  <div class="filter-card">
+    <div class="field">
+      <label>From Date</label>
+      <input type="date" [(ngModel)]="fromDate">
+    </div>
+
+    <div class="field">
+      <label>To Date</label>
+      <input type="date" [(ngModel)]="toDate">
+    </div>
+
+    <div class="actions">
+      <button class="btn-primary" (click)="getReport()">Search</button>
+      <button (click)="exportToExcel()" class="btn btn-success">
+  Export to Excel
+</button>
+    </div>
+  </div>
+
+  <!-- LOADER -->
+  <div class="loader" *ngIf="loading">Loading...</div>
+
+  <!-- TABLE -->
+  <div class="table-card" *ngIf="reportData.length > 0">
+
+    <table>
+      <thead>
+        <tr>
+          <th>Sr.No</th>
+          <th>Date</th>
+          <th>Description</th>
+          <th>Type</th>
+          <th>Payment</th>
+          <th>Credit</th>
+          <th>Debit</th>
+            <th>Balance</th> <!-- ✅ NEW -->
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr *ngFor="let item of reportData; let i = index">
+
+          <td>{{ i + 1 }}</td>
+
+              <td class="date">
+           
+            <div class="date">{{ item.dateDt || item.showDate }}</div>
+          </td>
+          <td class="details">
+            <div class="ticket">{{ item.ticketid }}</div>
+       
+          </td>
+
+          <td>
+            <span class="badge"
+              [ngClass]="item.type === 'Deposit' ? 'deposit' : 'deduction'">
+              {{ item.type }}
+            </span>
+          </td>
+
+          <td class="payment"
+              [ngClass]="item.paymentType?.toLowerCase()">
+            {{ item.paymentType }}
+          </td>
+
+          <!-- ✅ FIXED -->
+          <td class="credit">
+             {{ item.creditAmount ? ('₹ ' + item.creditAmount) : '-' }}
+            
+          </td>
+
+          <td class="debit">
+             {{ item.debitAmount ? ('₹ ' + item.debitAmount) : '-' }}
+          
+          </td>
+            <!-- ✅ BALANCE -->
+    <td class="balance">
+      ₹ {{ item.balance }}
+    </td>
+
+        </tr>
+      </tbody>
+    </table>
+
+  </div>
+
+  <!-- NO DATA -->
+  <div class="no-data" *ngIf="!loading && reportData.length === 0">
+    No records found
+  </div>
+
+</div>

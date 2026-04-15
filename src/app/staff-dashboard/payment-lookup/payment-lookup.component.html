@@ -1,0 +1,606 @@
+<div class="plookup-page">
+
+  <!-- ══ PAGE HEADER ══════════════════════════════════════════ -->
+  <div class="plookup-header">
+
+    <div>
+      <h1 class="plookup-title">💳 Payment Lookup</h1>
+      <p class="plookup-subtitle">Search Booking ID · View full details · Collect payment</p>
+    </div>
+  </div>
+
+  <!-- ══ SEARCH BOX ═══════════════════════════════════════════ -->
+  <div class="search-card">
+    <div class="search-row">
+      <div class="search-input-wrap">
+        <span class="sinput-icon">🎫</span>
+        <input class="sinput" type="text" [(ngModel)]="searchQuery"
+          placeholder="Enter Booking ID  e.g. IGP-20260316-Y9M24B" (keyup.enter)="search()" autocomplete="off"
+          spellcheck="false">
+        <button *ngIf="searchQuery" class="sinput-clear" (click)="clear()">×</button>
+      </div>
+      <button class="search-btn" (click)="search()" [disabled]="loading || !searchQuery.trim()">
+        <span *ngIf="!loading">🔍 Search</span>
+        <span *ngIf="loading" class="loading-dots">Searching<span>.</span><span>.</span><span>.</span></span>
+      </button>
+    </div>
+    <div *ngIf="errorMsg && !loading" class="search-error">❌ {{ errorMsg }}</div>
+    <div class="search-hint">
+      <span>💡 Try:</span>
+      <code *ngFor="let id of hintIds" (click)="searchQuery = id">{{ id }}</code>
+    </div>
+  </div>
+
+  <div>
+
+    <!-- BOOKING CARD -->
+    <div *ngIf="!showConfirmation" class="page-container">
+
+      <div *ngIf="booking" class="booking-card">
+
+        <!-- 🔷 TOP SUMMARY BAR -->
+        <div class="booking-summary" [ngClass]="{
+       'paid': bookingDetail.bookingStatus === 'PAID' || bookingDetail.bookingStatus === 'CONFIRMED'
+     }">
+
+          <!-- LEFT -->
+          <div class="summary-left">
+            <div class="check-icon">✔</div>
+
+            <div>
+              <div class="ticket-id">
+                Ticket No: {{ bookingDetail.ticketId || 'Pending' }}
+              </div>
+
+              <div class="show-name">
+                {{ bookingDetail.showName || 'Show Name' }}
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT -->
+          <div class="summary-right">
+            <div class="status-badge">
+              {{ bookingDetail.bookingStatus }}
+            </div>
+
+            <div class="amount">
+              ₹{{ bookingDetail.totalAmount || 0 }}
+            </div>
+
+            <div class="payment-mode">
+              🌐 {{ bookingDetail.paymentType || 'Online' }}
+            </div>
+          </div>
+
+        </div>
+
+
+
+        <div class="detail-grid">
+          <div class="detail-box">
+            <div class="dbox-title">📋 Booking Information</div>
+            <div class="dbox-row"><span class="drow-lbl">Provisional Ticket</span><span class="drow-val drow-mono">{{
+                bookingDetail.bookingIdRef }}</span></div>
+            <div class="dbox-row"><span class="drow-lbl">Booked On</span><span class="drow-val">{{
+                bookingDetail.bookingOn
+                }}</span></div>
+            <div class="dbox-row">
+              <span class="drow-lbl">Booking Type</span>
+              <span class="drow-val">
+                <span class="type-badge" [class.tb-general]="bookingDetail.bookingType==='General'"
+                  [class.tb-student]="bookingDetail.bookingType==='Student Group'"
+                  [class.tb-gengrp]="bookingDetail.bookingType==='General Group'">
+                  {{ bookingDetail.bookingType }}
+                </span>
+              </span>
+            </div>
+            <div class="dbox-row"><span class="drow-lbl">Planetarium</span><span class="drow-val">{{
+                bookingDetail.planetarium }}</span></div>
+          </div>
+          <div class="detail-box">
+            <div class="dbox-title">🎬 Show Details</div>
+            <div class="dbox-row"><span class="drow-lbl">Show Name</span><span class="drow-val drow-bold">{{
+                bookingDetail.showName }}</span></div>
+            <div class="dbox-row">
+              <span class="drow-lbl">Type / Lang</span>
+              <span class="drow-val">
+                <span class="show-chip" [class.chip-2d]="bookingDetail.showType==='2D'"
+                  [class.chip-3d]="bookingDetail.showType==='3D'">
+                  {{ bookingDetail.showType }}
+                </span>
+                &nbsp;{{ bookingDetail.showLanguage }}
+              </span>
+            </div>
+            <div class="dbox-row"><span class="drow-lbl">Date</span><span class="drow-val drow-bold">{{
+                bookingDetail.showDate }}</span></div>
+            <div class="dbox-row"><span class="drow-lbl">Time</span><span class="drow-val drow-bold">{{
+                bookingDetail.startTime }}</span></div>
+          </div>
+          <div class="detail-box">
+            <div class="dbox-title">💳 Payment Information</div>
+            <div class="dbox-row"><span class="drow-lbl">Amount</span><span class="drow-val drow-amount">₹{{
+                bookingDetail.totalAmount }}</span></div>
+            <div class="dbox-row">
+              <span class="drow-lbl">Requested Via</span>
+              <span class="drow-val">
+                {{ bookingDetail.paymentType === 'PAYATCOUNTER' ? '🏛️ Counter (Cash)'
+                : bookingDetail.paymentType === 'CASH' ? '💵 Cash'
+                : '🌐 Online' }}
+              </span>
+            </div>
+            <div class="dbox-row">
+              <span class="drow-lbl">Status</span>
+              <span class="drow-val">
+                <span class="status-pill" [class]="getStatusClass(bookingDetail.paymentStatus)">
+                  {{ bookingDetail.bookingStatus }}
+                </span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="contact-section">
+          <div class="contact-grid">
+            <div class="contact-box">
+              <div class="cbox-title">👤 Contact Person</div>
+              <div class="dbox-row"><span class="drow-lbl">Name</span><span class="drow-val drow-bold">{{
+                  bookingDetail.fullName || '—' }}</span></div>
+              <div class="dbox-row">
+                <span class="drow-lbl">Phone</span>
+                <span class="drow-val">
+                  <span *ngIf="bookingDetail.mobile">📱 +91 {{ bookingDetail.mobile }}</span>
+                  <span *ngIf="!bookingDetail.mobile" class="drow-na">—</span>
+                </span>
+              </div>
+              <div class="dbox-row">
+                <span class="drow-lbl">Email</span>
+                <span class="drow-val">
+                  <span *ngIf="bookingDetail.email">✉️ {{ bookingDetail.email }}</span>
+                  <span *ngIf="!bookingDetail.email" class="drow-na">—</span>
+                </span>
+              </div>
+            </div>
+            <div class="contact-box" *ngIf="bookingDetail.schoolOrOrganizationName || bookingDetail.address">
+              <div class="cbox-title">
+                {{
+                bookingDetail.bookingType === 'General'
+                ? '🏠 Person Address'
+                : bookingDetail.bookingType === 'General Group'
+                ? '🏢 Organisation'
+                : '🏫 School / College'
+                }}
+              </div>
+              <div class="dbox-row" *ngIf="bookingDetail.bookingType === 'General Group' 
+           || bookingDetail.bookingType === 'Student Group'
+           || bookingDetail.bookingType === 'Student Group 100'">
+                <span class="drow-lbl">Name</span>
+                <span class="drow-val drow-bold">{{ bookingDetail.schoolOrOrganizationName }}</span>
+              </div>
+              <div class="dbox-row" *ngIf="bookingDetail.address">
+                <span class="drow-lbl">Address</span>
+                <span class="drow-val">{{ bookingDetail.address }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="docs-section">
+          <div class="docs-section">
+
+            <!-- HEADER -->
+            <div class="docs-header">
+              <span class="docs-title">📎 Uploaded Documents</span>
+
+              <span *ngIf="booking?.idProofDocument" class="docs-count">
+                1 file
+              </span>
+            </div>
+
+            <!-- DOCUMENT GRID -->
+            <div *ngIf="booking?.idProofDocument; else noDocs" class="docs-grid">
+
+              <div class="doc-card" (click)="openDoc(booking.idProofDocument)">
+
+                <div class="doc-icon">
+                  📄
+                </div>
+
+                <div class="doc-info">
+                  <div class="doc-label">ID Proof</div>
+                  <div class="doc-name">
+                    {{ booking.idProofDocument | slice: -25 }}
+                  </div>
+                </div>
+
+                <div class="doc-view-btn">View →</div>
+
+              </div>
+
+            </div>
+
+            <!-- NO DOC TEMPLATE -->
+            <ng-template #noDocs>
+              <div class="docs-empty">
+                <span>📂</span>
+                <span>No documents uploaded for this booking</span>
+              </div>
+            </ng-template>
+
+          </div>
+        </div>
+
+        <!-- ── Visitor breakdown ── -->
+        <div class="visitor-breakdown">
+          <div class="vb-title">🎟️ Visitor Breakdown</div>
+          <div class="vb-items">
+            <div class="vb-item" *ngIf="booking.childTicket > 0" (click)="openPopup('child')">
+              <span class="vbi-icon">🧒</span><span class="vbi-count">{{ booking.childTicket }}</span>
+              <span class="vbi-label">Children</span><span class="vbi-free">Free</span>
+            </div>
+            <div class="vb-item" *ngIf="booking.studentTicket > 0" (click)="openPopup('student')">
+              <span class="vbi-icon">🎓</span><span class="vbi-count">{{ booking.studentTicket }}</span>
+              <span class="vbi-label">Students</span>
+            </div>
+            <div class="vb-item" *ngIf="booking.adultTicket > 0">
+              <span class="vbi-icon">🧑</span><span class="vbi-count">{{ booking.adultTicket }}</span>
+              <span class="vbi-label">Adults</span>
+            </div>
+            <div class="vb-item" *ngIf="booking.divyangTicket > 0" (click)="openPopup('divyang')">
+              <span class="vbi-icon">♿</span><span class="vbi-count">{{ booking.divyangTicket }}</span>
+              <span class="vbi-label">Divyang</span>
+            </div>
+            <div class="vb-total-box">
+              <span class="vbt-num">{{ booking.totalTickets }}</span>
+              <span class="vbt-lbl">Total</span>
+            </div>
+          </div>
+        </div>
+        <div class="seats-section" *ngIf="booking?.bookingStatus === 'CONFIRMED'">
+          <div class="seats-header">
+            <span class="seats-title">💺 Seat Numbers</span>
+            <span *ngIf="!hasSeatInfo()" class="seats-future-tag">To be assigned</span>
+          </div>
+          <div *ngIf="hasSeatInfo()" class="seats-grid">
+            <div class="seat-chip">
+              <span class="seat-no">{{ bookingDetail.seatsNoAllocated }}</span>
+
+            </div>
+          </div>
+          <div *ngIf="!hasSeatInfo()" class="seats-empty">
+            <span class="seats-empty-icon">🪑</span>
+            <div>
+              <div class="seats-empty-text">Seat numbers not yet assigned</div>
+              <div class="seats-empty-sub">Seats will be assigned by staff before the show.</div>
+            </div>
+          </div>
+        </div>
+
+
+        <!--  PAYMENT BAR -->
+        <div class="collect-bar" *ngIf="booking?.bookingStatus !== 'PAID' && booking?.bookingStatus !== 'CONFIRMED'">
+
+          <div class="collect-bar-info">
+            <span class="collect-bar-icon">💰</span>
+
+            <div>
+              <strong>
+                Payment Pending — ₹{{ booking?.totalAmount }}
+              </strong>
+
+              <span>
+                Customer requested:
+                {{ booking?.paymentType === 'PAYATCOUNTER' ? 'Cash at Counter' : 'Online' }}
+              </span>
+            </div>
+          </div>
+
+          <button class="abtn abtn-pay" (click)="openPaymentPanel()">
+            💳 Collect Payment
+          </button>
+        </div>
+
+
+        <!-- 🔹 PAYMENT PANEL -->
+        <div *ngIf="showPaymentPanel" class="pay-panel">
+
+          <!-- Header -->
+          <div class="pay-panel-hd">
+            <span class="pay-panel-title">
+              💳 Collect Payment — ₹{{ booking?.totalAmount }}
+            </span>
+            <button class="pay-panel-close" (click)="closePaymentPanel()">✕</button>
+          </div>
+
+          <!-- Customer Info -->
+          <div class="pay-panel-reminder">
+            <span>Customer chose:</span>
+            <strong>
+              {{ booking?.paymentType === 'PAYATCOUNTER'
+              ? '🏛️ Cash at Counter'
+              : '🌐 Online Payment' }}
+            </strong>
+            <span class="pay-reminder-note">You may override below if needed.</span>
+          </div>
+
+          <!-- Payment Method -->
+          <div class="pay-method-row">
+
+            <!-- CASH -->
+            <div class="pay-method-card" [class.pay-method-active]="booking?.paymentMethod === 'CASH'"
+              (click)="booking.paymentMethod = 'CASH'">
+
+              <div class="pay-method-check" [class.pay-method-check-on]="booking?.paymentMethod === 'CASH'">
+                <span *ngIf="booking?.paymentMethod === 'CASH'">✓</span>
+              </div>
+
+              <div class="pay-method-icon-wrap pay-cash-icon-wrap">
+                💵
+              </div>
+
+              <div class="pay-method-label">
+                <strong>Cash</strong>
+                <span>Collect physical cash</span>
+              </div>
+            </div>
+
+            <!-- ONLINE -->
+            <div class="pay-method-card" [class.pay-method-active]="booking?.paymentMethod === 'ONLINE'"
+              (click)="booking.paymentMethod = 'ONLINE'">
+
+              <div class="pay-method-check" [class.pay-method-check-on]="booking?.paymentMethod === 'ONLINE'">
+                <span *ngIf="booking?.paymentMethod === 'ONLINE'">✓</span>
+              </div>
+
+              <div class="pay-method-icon-wrap pay-online-icon-wrap">
+                🌐
+              </div>
+
+              <div class="pay-method-label">
+                <strong>Online / UPI</strong>
+                <span>UPI · Card · Net Banking</span>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- CASH INFO -->
+          <div *ngIf="booking?.paymentMethod === 'CASH'" class="pay-detail-section cash-section">
+            <div class="pay-cash-info">
+              🏦 Collect cash from customer and confirm below.
+            </div>
+          </div>
+
+          <!-- SUMMARY -->
+          <div class="pay-summary">
+
+            <div class="pay-summary-row">
+              <span>Booking Amount</span>
+              <strong>₹{{ booking?.totalAmount }}</strong>
+            </div>
+
+            <div class="pay-summary-row pay-summary-total">
+              <span>Total to Collect</span>
+              <strong>₹{{ booking?.totalAmount }}</strong>
+            </div>
+
+          </div>
+
+          <!-- ACTIONS -->
+          <div class="pay-panel-actions">
+            <button class="abtn abtn-new" (click)="closePaymentPanel()">
+              Cancel
+            </button>
+
+            <button class="abtn abtn-pay pay-confirm-btn" [disabled]="!booking?.paymentMethod"
+              (click)="collectPayment()">
+              ✅ Confirm — Mark as Paid
+            </button>
+          </div>
+
+        </div>
+
+
+
+        <div class="action-row">
+          <button class="abtn abtn-print" (click)="printTicket()">🖨️ Print Ticket</button>
+          <button class="abtn abtn-print" (click)="clear()"> Close</button>
+
+        </div>
+
+        <div class="popup-overlay" *ngIf="showPopup" (click)="closePopup()">
+
+          <div class="popup-box" (click)="$event.stopPropagation()">
+
+            <!-- HEADER -->
+            <div class="popup-header">
+              <h3>{{ popupTitle }}</h3>
+              <button (click)="closePopup()">✖</button>
+            </div>
+
+            <!-- 👶 CHILD -->
+            <div *ngIf="selectedType === 'child'">
+              <table class="table-wrap" *ngIf="booking?.childrenDetails?.length; else noData">
+
+                <tr>
+                  <th>#</th>
+                  <th>Name</th>
+                  <th>Age</th>
+                  <th>DOB</th>
+                  <th>Certificate No</th>
+                  <th>Doc</th>
+                </tr>
+
+                <tr *ngFor="let c of booking?.childrenDetails; let i = index">
+                  <td>{{ i + 1 }}</td>
+                  <td>{{ c.fullName }}</td>
+                  <td>{{ c.age }}</td>
+                  <td>{{ c.dob }}</td>
+                  <td>{{ c.certificateNo }}</td>
+                  <td>
+                    <button *ngIf="c.uploaddocument" class="doc-btn" (click)="openDoc(c.uploaddocument)">👁</button>
+                  </td>
+                </tr>
+
+              </table>
+            </div>
+
+            <!-- 🎓 STUDENT -->
+            <div *ngIf="selectedType === 'student'">
+              <table class="table-wrap" *ngIf="booking?.studentDetails?.length; else noData">
+
+                <tr>
+                  <th>#</th>
+                  <th>Name</th>
+                  <th>Age</th>
+                  <th>ID Type</th>
+                  <th>Certificate No</th>
+                  <th>Doc</th>
+                </tr>
+
+                <tr *ngFor="let s of booking?.studentDetails; let i = index">
+                  <td>{{ i + 1 }}</td>
+                  <td>{{ s.fullName }}</td>
+                  <td>{{ s.age }}</td>
+                  <td>{{ s.idType }}</td>
+                  <td>{{ s.certificateNo }}</td>
+                  <td>
+                    <button *ngIf="s.uploaddocument" class="doc-btn" (click)="openDoc(s.uploaddocument)">👁</button>
+                  </td>
+                </tr>
+
+              </table>
+            </div>
+
+            <!-- ♿ DIVYANG -->
+            <div *ngIf="selectedType === 'divyang'">
+              <table class="table-wrap" *ngIf="booking?.divyangDetails?.length; else noData">
+
+                <tr>
+                  <th>#</th>
+                  <th>Name</th>
+                  <th>Age</th>
+                  <th>Category</th>
+                  <th>Doc</th>
+                </tr>
+
+                <tr *ngFor="let d of booking?.divyangDetails; let i = index">
+                  <td>{{ i + 1 }}</td>
+                  <td>{{ d.fullName }}</td>
+                  <td>{{ d.age }}</td>
+                  <td>{{ d.category }}</td> <!-- ✅ fixed -->
+                  <td>
+                    <button *ngIf="d.uploaddocument" class="doc-btn" (click)="openDoc(d.uploaddocument)">👁</button>
+                  </td>
+                </tr>
+
+              </table>
+            </div>
+
+            <!-- 🧑 ADULT -->
+            <div *ngIf="selectedType === 'adult'">
+              <p class="no-data">No extra details for adults</p>
+            </div>
+
+            <!-- EMPTY STATE -->
+            <ng-template #noData>
+              <p class="no-data">No data available</p>
+            </ng-template>
+
+          </div>
+        </div>
+
+        <!-- 🔲 MAIN GRID LAYOUT -->
+
+
+      </div>
+    </div>
+    <div *ngIf="showConfirmation" class="confirmation-screen">
+      <div class="success-header">
+        <div class="success-icon">✓</div>
+        <h2>Booking Confirmed!</h2>
+        <p>Your e-ticket has been sent to your email and phone</p>
+      </div>
+      <div class="ticket-card">
+        <div class="ticket-header">
+          <div>
+            <p class="ticket-subtitle">E-Ticket</p>
+            <!-- <p class="ticket-title">{{ planetarium.name }}</p> -->
+          </div>
+          <div class="ticket-id">
+            <p>Booking ID</p>
+            <strong>{{ bookingDetail.ticketNo }}</strong>
+          </div>
+        </div>
+        <div class="ticket-body">
+          <div class="ticket-details">
+            <div class="detail-item">
+              <span class="detail-icon">👤</span>
+              <div>
+                <p class="detail-label">Customer Name</p>
+                <p class="detail-value">
+                  {{ booking.fullName }}
+                </p>
+              </div>
+            </div>
+            <div class="detail-item">
+              <span class="detail-icon">📂</span>
+              <div>
+                <p class="detail-label">Booking Category</p>
+                <p class="detail-value">
+                  {{ booking?.bookingType }}
+                </p>
+              </div>
+            </div>
+            <div class="detail-item">
+              <span class="detail-icon">📅</span>
+              <div>
+                <p class="detail-label">Show Details</p>
+                <p class="detail-value">{{ bookingDetail.showName }} ({{ bookingDetail.showType }}) ({{
+                  bookingDetail.showLanguage }})</p>
+                <p class="detail-sub">{{ formatDate(booking.showDate) }} at {{ booking?.startTime }}</p>
+              </div>
+            </div>
+            <div class="detail-item">
+              <span class="detail-icon">🎟️</span>
+              <div>
+                <p class="detail-label">Ticket Breakdown</p>
+                <p *ngIf="booking?.childTicket > 0" class="detail-value">🧒 Children: {{ booking?.childTicket }} (Free)
+                </p>
+                <p *ngIf="booking?.studentTicket  > 0" class="detail-value">🎓 Students: {{ booking?.studentTicket }}
+                </p>
+                <p *ngIf="booking?.adultTicket > 0" class="detail-value">🧑 Adults: {{ booking?.adultTicket }}</p>
+
+              </div>
+            </div>
+            <div class="detail-item">
+              <span class="detail-icon">💰</span>
+              <div>
+                <p class="detail-label">Amount Paid</p>
+                <p class="detail-amount">₹{{ booking?.totalAmount}}</p>
+              </div>
+            </div>
+          </div>
+          <div class="ticket-qr">
+            <div class="qr-box">
+              <img [src]="'data:image/png;base64,' +  bookingDetail.qrCode " class="qr-pattern" />
+            </div>
+            <p>📱 Scan at Entry</p>
+            <small>{{ booking?.ticketid }}</small>
+          </div>
+        </div>
+        <div class="ticket-actions">
+          <button type="button" class="btn btn-primary" (click)="downloadTicket()">⬇ Download Ticket</button>
+          <button type="button" class="btn btn-secondary" (click)="resendEmail()">📧 Resend Email</button>
+          <button type="button" class="btn btn-success" (click)="resetBooking()">+ New Booking</button>
+        </div>
+      </div>
+      <div class="confirmation-notes">
+        <p>
+          📧 E-ticket sent to <strong>{{ booking?.email }}</strong>
+        </p>
+        <p>📱 SMS sent to <strong>+91 {{ booking?.mobile }}</strong></p>
+      </div>
+    </div>
+
+  </div>

@@ -1,0 +1,84 @@
+   <div *ngIf="booking"  class="confirmation-screen">
+          <div class="success-header">
+            <div class="success-icon">✓</div>
+            <h2>Booking Confirmed!</h2>
+            <p>Your e-ticket has been sent to your email and phone</p>
+          </div>
+          <div class="ticket-card">
+            <div class="ticket-header">
+              <div>
+                <p class="ticket-subtitle">E-Ticket</p>
+                <!-- <p class="ticket-title">{{ planetarium.name }}</p> -->
+              </div>
+              <div class="ticket-id">
+                <p>Booking ID</p>
+                <strong>{{ booking.ticketid }}</strong>
+              </div>
+            </div>
+            <div class="ticket-body">
+              <div class="ticket-details">
+                <div class="detail-item">
+                  <span class="detail-icon">👤</span>
+                  <div>
+                    <p class="detail-label">Customer Name</p>
+                    <p class="detail-value">
+                      {{ booking.fullName }}
+                    </p>
+                  </div>
+                </div>
+                  <div class="detail-item">
+              <span class="detail-icon">📂</span>
+              <div>
+                <p class="detail-label">Booking Category</p>
+                <p class="detail-value">
+                  {{ booking?.bookingType }}
+                </p>
+              </div>
+            </div>
+                <div class="detail-item">
+                  <span class="detail-icon">📅</span>
+                  <div>
+                    <p class="detail-label">Show Details</p>
+                    <p class="detail-value">{{ booking.showName }} ({{ booking.showType }})</p>
+                    <p class="detail-sub">{{ formatDate(booking.showDate) }} at {{ booking?.startTime }}</p>
+                  </div>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-icon">🎟️</span>
+                  <div>
+                    <p class="detail-label">Ticket Breakdown</p>
+                    <p *ngIf="booking?.childTicket > 0" class="detail-value">🧒 Children: {{ booking?.childTicket  }} (Free)</p>
+                    <p *ngIf="booking?.studentTicket  > 0" class="detail-value">🎓 Students: {{ booking?.studentTicket }}</p>
+                    <p *ngIf="booking?.adultTicket > 0" class="detail-value">🧑 Adults: {{ booking?.adultTicket  }}</p>
+               
+                  </div>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-icon">💰</span>
+                  <div>
+                    <p class="detail-label">Amount Paid</p>
+                    <p class="detail-amount">₹{{ booking?.totalAmount}}</p>
+                  </div>
+                </div>
+              </div>
+              <div class="ticket-qr">
+                <div class="qr-box">
+                  <img [src]="'data:image/png;base64,' +  booking?.qrCode " class="qr-pattern" />
+                </div>
+                <p>📱 Scan at Entry</p>
+                <small>{{ booking?.ticketid }}</small>
+              </div>
+            </div>
+            <div class="ticket-actions">
+              <button type="button" class="btn btn-primary" (click)="downloadTicket()">⬇ Download Ticket</button>
+              <!-- <button type="button" class="btn btn-secondary" (click)="resendEmail()">📧 Resend Email</button> -->
+              <!-- <button type="button" class="btn btn-success" (click)="resetBooking()">+ New Booking</button> -->
+            </div>
+          </div>
+          <div class="confirmation-notes">
+            <p >
+              📧 E-ticket sent to <strong>{{ booking?.email  }}</strong>
+            </p>
+            <p>📱 SMS sent to <strong>+91 {{ booking?.mobile }}</strong></p>
+          </div>
+        </div>

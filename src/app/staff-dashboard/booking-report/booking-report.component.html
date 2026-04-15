@@ -1,0 +1,88 @@
+<div class="container">
+
+  <h2 class="title">Booking Report</h2>
+
+  <!-- Filters -->
+  <div class="filter-card">
+
+    <div class="field">
+      <label>From Date</label>
+      <input type="date" [(ngModel)]="fromDate">
+    </div>
+
+    <div class="field">
+      <label>To Date</label>
+      <input type="date" [(ngModel)]="toDate">
+    </div>
+
+    <div class="field">
+      <label>Payment Type</label>
+      <select [(ngModel)]="paymentType">
+        <option value="ALL">All</option>
+        <option value="CASH">Cash</option>
+        <option value="ONLINE">Online</option>
+      </select>
+    </div>
+
+    <div class="actions">
+      <button class="btn-primary" (click)="getReport()">Search</button>
+    </div>
+
+  </div>
+
+  <!-- Loader -->
+  <div class="loader" *ngIf="loading">Loading data...</div>
+
+  <!-- Table -->
+  <div class="table-card" *ngIf="reportData.length > 0">
+
+    <table>
+      <thead>
+        <tr>
+          <th>Sr. No.</th>
+          <!-- <th>Booking ID</th> -->
+          <th>Ticket ID</th>
+          <th>No Of Persons</th>
+          <th>Amount</th>
+          <th>Status</th>
+          <th>Type</th>
+          <!-- <th>Created Date</th> -->
+          <th>Show Date</th>
+          <th>Booking Date</th>
+          <th>Payment</th>
+          <!-- <th>Pay Status</th> -->
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr *ngFor="let item of reportData;let i = index">
+            <td>{{ i + 1 }}</td> 
+          <!-- <td>{{item.bookingId}}</td> -->
+          <td>{{item.ticketid}}</td>
+          <td>{{item.totalTickets}}</td>
+          <td class="amount">₹ {{item.totalAmount}}</td>
+          <td>
+            <span class="status confirmed">{{item.bookingStatus}}</span>
+          </td>
+          <td>{{item.bookingType}}</td>
+          <!-- <td>{{item.createdAt}}</td> -->
+          <td>{{item.showDate}}</td>
+          <td>{{item.bookingDate}}</td>
+          <td>
+            <span class="payment {{item.paymentType.toLowerCase()}}">
+              {{item.paymentType}}
+            </span>
+          </td>
+          <!-- <td>{{item.paymentStatus}}</td> -->
+        </tr>
+      </tbody>
+    </table>
+
+  </div>
+
+  <!-- No Data -->
+  <div class="no-data" *ngIf="!loading && reportData.length === 0">
+    No records found
+  </div>
+
+</div>

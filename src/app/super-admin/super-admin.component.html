@@ -1,0 +1,159 @@
+<div class="login-container">
+  <!-- Animated Cosmos Background -->
+  <div class="cosmos-background">
+    <!-- Stars -->
+    <div class="stars-layer">
+      <div class="star" *ngFor="let star of stars" [style.left.%]="star.left" [style.top.%]="star.top" 
+           [style.animation-delay.s]="star.delay"></div>
+    </div>
+
+    <!-- Gradient Orbs -->
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="orb orb-4"></div>
+
+    <!-- Floating Particles -->
+    <div class="particles">
+      <div class="particle" *ngFor="let particle of particles" 
+           [style.left.%]="particle.x" [style.top.%]="particle.y"
+           [style.animation-delay.s]="particle.delay"></div>
+    </div>
+
+    <!-- Grid Pattern -->
+    <div class="grid-pattern"></div>
+  </div>
+  
+  <!-- Background Design Behind Form -->
+  <div class="angled-bg">
+    <div class="angled-bg-shape"></div>
+  </div>
+
+  <!-- Main Card -->
+  <div class="main-card">
+    <div class="card-glow"></div>
+    
+    <div class="card-content">
+      <!-- Left Panel - Image Section -->
+      <div class="left-panel">
+        <div class="panel-bg"></div>
+        <div class="panel-overlay"></div>
+        
+        <!-- Animated particles on panel -->
+        <div class="panel-particles">
+          <div class="panel-particle" *ngFor="let i of [].constructor(15); let idx = index"></div>
+        </div>
+        
+        <div class="panel-content">
+          <!-- Quote -->
+          <div class="quote-section">
+            <p class="quote-line-1">CST Planetarium</p>
+            <p class="quote-line-2">MANAGE PLANETARIUM LOCATION AND STATUS</p>
+            <p class="quote-line-3">WELCOME</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Panel - Login Form -->
+      <div class="right-panel">
+        <div class="form-container">
+          <!-- Logo/Brand -->
+          <div class="brand-logo">
+            <div class="logo-border">
+              <div class="logo-shine"></div>
+              <h2>Planetarium Master</h2>
+            </div>
+          </div>
+
+          <!-- Divider -->
+          <p class="divider-text">Enter your credentials to access</p>
+
+          <!-- Login Form -->
+          <form (ngSubmit)="onSubmit()" class="login-form">
+            <!-- Error Message -->
+            <div *ngIf="errorMessage" class="alert alert-error">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+              {{ errorMessage }}
+            </div>
+
+            <!-- Success Message -->
+            <div *ngIf="successMessage" class="alert alert-success">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+              </svg>
+              {{ successMessage }}
+            </div>
+
+            <div class="form-group">
+              <label for="email">Email</label>
+              <input 
+                type="email" 
+                id="email" 
+                [(ngModel)]="email" 
+                name="email"
+                class="form-input"
+                placeholder="Enter your email"
+                required
+                [disabled]="isLoading"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="password">Password</label>
+              <div class="password-wrapper">
+                <input 
+                  [type]="showPassword ? 'text' : 'password'" 
+                  id="password" 
+                  [(ngModel)]="password"
+                  name="password"
+                  class="form-input"
+                  placeholder="Enter your password"
+                  required
+                  [disabled]="isLoading"
+                />
+                <button 
+                  type="button" 
+                  class="password-toggle"
+                  (click)="togglePassword()"
+                  [disabled]="isLoading"
+                >
+                  <svg *ngIf="!showPassword" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                  <svg *ngIf="showPassword" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="forgot-password">
+              <a href="#">Forgot Your Password?</a>
+            </div>
+
+            <button type="submit" class="submit-btn" [disabled]="isLoading">
+              <span class="btn-shine"></span>
+              <span class="btn-text" *ngIf="!isLoading">ENTER</span>
+              <span class="btn-text" *ngIf="isLoading">
+                <span class="spinner"></span>
+                LOGGING IN...
+              </span>
+            </button>
+          </form>
+
+          <!-- Sign Up Link -->
+          <p class="signup-text">
+            Don't have an account? <a href="#">Sign Up</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

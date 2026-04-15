@@ -1,0 +1,323 @@
+<div class="sbr-page">
+
+  <!-- Page header -->
+  <div class="sbr-page-header">
+    <div>
+      <h1 class="sbr-page-title">⭐ Special Show Requests</h1>
+      <p class="sbr-page-sub">Manage and review special show booking applications</p>
+    </div>
+    <!-- Refresh button -->
+    <button class="sbr-refresh-btn" (click)="loadApplications()" [disabled]="isLoading">
+      <span [class.sbr-spin]="isLoading">↻</span>
+      {{ isLoading ? 'Loading…' : 'Refresh' }}
+    </button>
+  </div>
+
+  <!-- Loading state -->
+  <div *ngIf="isLoading" class="sbr-loading">
+    <div class="sbr-loader"></div>
+    <p>Fetching special show requests…</p>
+  </div>
+
+  <!-- Error state -->
+  <div *ngIf="errorMsg && !isLoading" class="sbr-error">
+    <span>⚠️</span> {{ errorMsg }}
+    <button class="sbr-retry-btn" (click)="loadApplications()">Retry</button>
+  </div>
+
+  <ng-container *ngIf="!isLoading && !errorMsg">
+
+    <!-- Radio tabs -->
+    <div class="sbr-tabs">
+      <label class="sbr-tab" [class.sbr-tab-active]="activeTab==='Pending'">
+        <input type="radio" name="tab" value="Pending" [(ngModel)]="activeTab">
+        <span class="sbr-tab-dot sbr-dot-pending"></span>
+        Pending
+        <span class="sbr-tab-badge sbr-badge-pending">{{ pendingList.length }}</span>
+      </label>
+      <label class="sbr-tab" [class.sbr-tab-active]="activeTab==='Approved'">
+        <input type="radio" name="tab" value="Approved" [(ngModel)]="activeTab">
+        <span class="sbr-tab-dot sbr-dot-approved"></span>
+        Approved / Rejected
+        <span class="sbr-tab-badge sbr-badge-approved">{{ approvedList.length }}</span>
+      </label>
+    </div>
+
+    <!-- Empty -->
+    <div *ngIf="activeList.length === 0" class="sbr-empty">
+      <div class="sbr-empty-icon">📭</div>
+      <p>No {{ activeTab === 'Pending' ? 'pending' : 'actioned' }} requests</p>
+    </div>
+
+    <!-- ── Table ── -->
+    <div class="sbr-table-wrap" *ngIf="activeList.length > 0">
+      <table class="sbr-table">
+        <thead>
+          <tr>
+            <th>Request ID</th>
+            <th>Organisation</th>
+            <th>Contact</th>
+            <th>Group</th>
+            <th>Date Filled</th>
+            <th>Preferred Date</th>
+            <th>Time</th>
+            <th>Documents</th>
+            <th>Payment</th>
+            <th>Status</th>
+            <th>Action</th>
+            <th>Group Type</th>
+          </tr>
+        </thead>
+        <tbody>
+          <ng-container *ngFor="let req of activeList">
+
+            <!-- ── Main row ── -->
+            <tr [class.sbr-row-active]="isExpanded(req)">
+              <td class="sbr-td-id">{{ req.id }}</td>
+              <td>
+                <div class="sbr-td-org">{{ req.orgName }}</div>
+                <div class="sbr-td-sub">{{ req.submittedAt }}</div>
+              </td>
+              <td>
+                <div class="sbr-td-name">{{ req.contactPerson }}</div>
+                <div class="sbr-td-sub">+91 {{ req.mobile }}</div>
+              </td>
+              <td class="sbr-td-center">{{ req.groupStrength }}</td>
+              <td class="sbr-td-date">{{ formatDate(req.dateFilled) }}</td>
+              <td>{{ formatDate(req.preferredDate) }}</td>
+              <td>{{ req.preferredTime }}</td>
+              <td>{{ req.groupType || '—' }}</td>
+              <td class="sbr-td-center">
+                <span class="sbr-doc-badge" [class.sbr-doc-badge-empty]="req.uploadedDocs.length === 0">
+                  📎 {{ req.uploadedDocs.length }}
+                </span>
+              </td>
+              <td>
+                <span class="sbr-pay-badge" [ngClass]="getPayClass(req.paymentStatus)">
+                  {{ req.paymentStatus==='Paid' ? '✅' : req.paymentStatus==='Waived' ? '🎁' : '⏳' }}
+                  ₹{{ req.paymentAmount }}
+                </span>
+              </td>
+              <td>
+                <span class="sbr-status-pill"
+                      [class.sbr-pill-pending]="req.status==='Pending'"
+                      [class.sbr-pill-approved]="req.status==='Approved'"
+                      [class.sbr-pill-rejected]="req.status==='Rejected'">
+                  {{ getStatusLabel(req.status, req.paymentStatus) }}
+                </span>
+              </td>
+              <td>
+                <button class="sbr-view-btn" (click)="viewDetail(req)"
+                        [class.sbr-view-btn-active]="isExpanded(req)">
+                  {{ isExpanded(req) ? '▲ Close' : '👁 View' }}
+                </button>
+              </td>
+            </tr>
+
+            <!-- ── Inline detail row ── -->
+            <tr *ngIf="isExpanded(req)" class="sbr-detail-tr">
+              <td colspan="11" class="sbr-detail-td">
+                <div class="sbr-inline-detail">
+
+                  <!-- Detail sub-header -->
+                  <div class="sbr-inline-detail-header">
+                    <div class="sbr-inline-detail-id">
+                      📋 {{ req.id }} &nbsp;·&nbsp; Submitted {{ req.submittedAt }}
+                    </div>
+                    <span class="sbr-status-pill sbr-status-lg"
+                          [class.sbr-pill-pending]="req.status==='Pending'"
+                          [class.sbr-pill-approved]="req.status==='Approved'"
+                          [class.sbr-pill-rejected]="req.status==='Rejected'">
+                      {{ getStatusLabel(req.status, req.paymentStatus) }}
+                    </span>
+                    <button class="sbr-close-detail-btn" (click)="closeDetail()">✕ Close</button>
+                  </div>
+
+                  <!-- ══ 4-COLUMN DETAIL GRID ══ -->
+                  <div class="sbr-detail-grid">
+
+                    <!-- ── COL 1: Applicant Info + Address + Documents ── -->
+                    <div class="sbr-detail-box">
+                      <div class="sbr-detail-box-title">🏢 Applicant Information</div>
+                      <div class="sbr-dr"><span>School Or Organisation</span><strong>{{ req.orgName }}</strong></div>
+                      <div class="sbr-dr"><span>Contact Person</span><strong>{{ req.contactPerson }}</strong></div>
+                      <div class="sbr-dr"><span>Mobile</span><strong>📱 +91 {{ req.mobile }}</strong></div>
+                      <div class="sbr-dr"><span>Email</span><strong>✉️ {{ req.email }}</strong></div>
+                      <div class="sbr-dr"><span>ID Type</span><strong>🪪 {{ req.idType }}</strong></div>
+                      <div class="sbr-dr"><span>Strength</span><strong>👥 {{ req.groupStrength }} persons</strong></div>
+                      <div class="sbr-dr"><span>Address</span><strong>{{ req.addressLine }}{{ req.city ? ', ' + req.city : '' }}{{ req.state ? ', ' + req.state : '' }}{{ req.pincode ? ' - ' + req.pincode : '' }}</strong></div>
+                      <div class="sbr-dr"><span>Group Type</span><strong>{{ req.groupType || '—' }}</strong></div>
+
+                      <div class="sbr-dr-divider"></div>
+                      <div class="sbr-detail-box-subtitle">📁 Documents</div>
+                      <div class="sbr-docs-inline" *ngIf="req.uploadedDocs.length > 0">
+                        <div class="sbr-doc-item" *ngFor="let doc of req.uploadedDocs; let i = index">
+                          <span class="sbr-doc-icon">{{ getFileIcon(doc.name) }}</span>
+                          <div class="sbr-doc-info">
+                            <a [href]="doc.url" target="_blank" class="sbr-doc-name">{{ doc.name }}</a>
+                            <span class="sbr-doc-size">{{ doc.size }}</span>
+                          </div>
+                          <button class="sbr-doc-remove" (click)="removeDoc(req, i)" title="Remove">✕</button>
+                        </div>
+                      </div>
+                      <div *ngIf="req.uploadedDocs.length === 0" class="sbr-docs-empty">
+                        <span>📂</span> No documents attached
+                      </div>
+                      <label class="sbr-upload-btn" *ngIf="req.uploadedDocs.length === 0" style="margin-top:.4rem">
+                        <input type="file" (change)="onFileSelected($event, req)"
+                               accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.jpg,.jpeg,.png">
+                        ⬆️ Upload Document
+                      </label>
+                    </div>
+
+                    <!-- ── COL 2: Show Request ── -->
+                    <div class="sbr-detail-box">
+                      <div class="sbr-detail-box-title">🎬 Show Request</div>
+                      <div class="sbr-dr"><span>Show Name</span><strong>🌌 {{ req.showName }}</strong></div>
+                      <div class="sbr-dr"><span>Show Type</span><strong>{{ req.showType }}</strong></div>
+                      <!-- <div class="sbr-dr"><span>2D / 3D</span><strong>🎞️ {{ req.showFormat }} Show</strong></div> -->
+                      <div class="sbr-dr"><span>Preferred Date</span><strong>📅 {{ formatDate(req.preferredDate) }}</strong></div>
+                      <div class="sbr-dr"><span>Preferred Time</span><strong>🕐 {{ req.preferredTime }}</strong></div>
+                      <div class="sbr-dr"><span>Language</span><strong>🗣 {{ req.language }}</strong></div>
+                      <div class="sbr-dr" *ngIf="req.remarks"><span>Remarks</span><strong>{{ req.remarks }}</strong></div>
+                    </div>
+
+                    <!-- ── COL 3: Approved Show Details ── -->
+                    <div class="sbr-detail-box sbr-admin-box">
+                      <div class="sbr-detail-box-title">🛠️ Approved Show Details</div>
+
+                      <div class="sbr-admin-field-wrap">
+                        <label class="sbr-admin-lbl">🎭 Show Type</label>
+                        <div class="sbr-radio-group">
+                          <label class="sbr-radio-label" [class.sbr-radio-selected]="req.approvalShowType==='Regular Show'">
+                            <input type="radio" name="showType_{{req.id}}" value="Regular Show"
+                                   [(ngModel)]="req.approvalShowType" [disabled]="req.status==='Rejected'">
+                            <span class="sbr-radio-dot"></span>
+                            Regular Show
+                          </label>
+                          <label class="sbr-radio-label" [class.sbr-radio-selected]="req.approvalShowType==='Special Show'">
+                            <input type="radio" name="showType_{{req.id}}" value="Special Show"
+                                   [(ngModel)]="req.approvalShowType" [disabled]="req.status==='Rejected'">
+                            <span class="sbr-radio-dot"></span>
+                            Special Show
+                          </label>
+                        </div>
+                      </div>
+
+                      <div class="sbr-admin-field-wrap">
+                        <label class="sbr-admin-lbl">📅 Approval Show Date</label>
+                        <input type="date" class="sbr-admin-input" [(ngModel)]="req.approvalDate"
+                               [disabled]="req.status==='Rejected'">
+                      </div>
+
+                      <div class="sbr-admin-field-wrap">
+                        <label class="sbr-admin-lbl">⏰ Approval Show Time</label>
+                        <select class="sbr-admin-input" [(ngModel)]="req.approvalTime"
+                                [disabled]="req.status==='Rejected'">
+                                 
+                          <option *ngFor="let t of timeSlots" [ngValue]="t.id">{{ formatTime(t.showTime) }}</option>
+                        </select>
+                      </div>
+
+                      <div *ngIf="req.status!=='Pending'" class="sbr-actioned-info">
+                        {{ req.status==='Approved' ? '✅ Booking Approved Successfully' : '❌ Booking Rejected' }} by
+                        <strong>{{ req.actionBy }}</strong> · {{ req.actionAt }}
+                      </div>
+                    </div>
+
+                    <!-- ── COL 4: Payment Details ── -->
+                    <div class="sbr-detail-box sbr-payment-box">
+                      <div class="sbr-detail-box-title">💳 Payment Details</div>
+
+                      <div class="sbr-admin-field-wrap">
+                        <label class="sbr-admin-lbl">₹ Payment Due Amount</label>
+                        <input type="number" class="sbr-admin-input sbr-input-plain" [(ngModel)]="req.paymentAmount"
+                               placeholder="0" min="0" [disabled]="req.status==='Rejected'">
+                      </div>
+
+                      <div class="sbr-admin-field-wrap">
+                        <label class="sbr-admin-lbl">💳 Payment Status</label>
+                        <select class="sbr-admin-input" [(ngModel)]="req.paymentStatus"
+                                [disabled]="req.status==='Rejected'">
+                          <option *ngFor="let ps of payStatuses" [value]="ps">{{ getPayStatusLabel(ps) }}</option>
+                        </select>
+                      </div>
+
+                      <!-- <div class="sbr-admin-field-wrap">
+                        <label class="sbr-admin-lbl">💰 Payment Mode</label>
+                        <select class="sbr-admin-input" [(ngModel)]="req.paymentMode"
+                                [disabled]="req.status==='Rejected'">
+                          <option *ngFor="let pm of payModes" [value]="pm">{{ pm }}</option>
+                        </select>
+                      </div> -->
+
+                      <div class="sbr-admin-field-wrap" *ngIf="req.paymentMode !== 'Cash'">
+                        <label class="sbr-admin-lbl">🔖 Transaction ID</label>
+                        <input type="text" class="sbr-admin-input sbr-input-plain" [(ngModel)]="req.transactionId"
+                               placeholder="Enter transaction ID" [disabled]="req.status==='Rejected'">
+                      </div>
+
+                      <!-- <div class="sbr-admin-field-wrap">
+                        <label class="sbr-admin-lbl">📅 Payment Date</label>
+                        <input type="date" class="sbr-admin-input sbr-input-plain" [(ngModel)]="req.paymentDate"
+                               [disabled]="req.status==='Rejected'">
+                      </div> -->
+
+                      <div class="sbr-pay-status-display">
+                        <span class="sbr-pay-badge" [ngClass]="getPayClass(req.paymentStatus)">
+                          {{ req.paymentStatus==='Paid' ? '✅ Payment Completed' : req.paymentStatus==='Waived' ? '🎁 Payment Waived' : '⏳ Payment Pending' }}
+                        </span>
+                      </div>
+                    </div>
+
+                  </div><!-- /detail grid -->
+
+                  <!-- Rejection note display -->
+                  <div *ngIf="req.status==='Rejected' && req.rejectionNote" class="sbr-rej-display">
+                    <span class="sbr-rej-icon">❌</span>
+                    <div>
+                      <div class="sbr-rej-title">Rejection Reason</div>
+                      <div class="sbr-rej-text">{{ req.rejectionNote }}</div>
+                    </div>
+                  </div>
+
+                  <!-- Reject input box -->
+                  <div *ngIf="showRejectBox[req.id]" class="sbr-reject-box">
+                    <label class="sbr-admin-lbl">
+                      Rejection Reason <span style="color:#dc2626">*</span>
+                    </label>
+                    <textarea class="sbr-reject-ta" [(ngModel)]="req.rejectionNote"
+                              placeholder="Enter reason for rejection…" rows="3"></textarea>
+                    <div class="sbr-reject-actions">
+                      <button class="sbr-btn sbr-btn-ghost" (click)="toggleRejectBox(req)">Cancel</button>
+                      <button class="sbr-btn sbr-btn-reject-confirm" (click)="confirmReject(req)"
+                              [disabled]="!req.rejectionNote.trim()">
+                        Confirm Reject
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Approve / Reject action buttons -->
+                  <div *ngIf="req.status==='Pending'" class="sbr-detail-actions">
+                    <button class="sbr-btn sbr-btn-reject-open"
+                            (click)="toggleRejectBox(req)"
+                            [class.sbr-btn-active]="showRejectBox[req.id]">
+                      ❌ Reject
+                    </button>
+                    <button class="sbr-btn sbr-btn-approve" (click)="approve(req)">
+                      ✅ Approve Booking
+                    </button>
+                  </div>
+
+                </div><!-- /sbr-inline-detail -->
+              </td>
+            </tr>
+
+          </ng-container>
+        </tbody>
+      </table>
+    </div>
+
+  </ng-container><!-- /!isLoading && !errorMsg -->
+
+</div><!-- /page -->

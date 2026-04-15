@@ -1,0 +1,75 @@
+<div class="page-container">
+     <!-- Header -->
+    <div class="header-box p-3 rounded text-center mb-2 shadow-sm">
+      <h3 class="text-center mb-1">Show Schedule</h3>
+    </div>
+
+     <div class="bg-light p-2 mt-1 mb-1 rounded shadow-sm">
+    <h5 class="mb-0">Add  Show Start Time :</h5>
+  </div>
+  <!-- Form to add new schedule -->
+  <form [formGroup]="showForm" (ngSubmit)="submit()">
+    <div class="row mb-3 align-items-center">
+      <div class="col-md-6 d-flex align-items-center">
+        <label class="form-label me-3 mb-0 fw-bold" style="min-width: 150px;">Show Start Time:</label>
+        <input type="time" class="form-control" formControlName="showTime" />
+      </div>
+
+      <div class="col-md-6 d-flex align-items-center">
+        <label class="form-label me-3 mb-0 fw-bold" style="min-width: 90px;">Status:</label>
+        <select class="form-select" formControlName="status">
+          <option value="">Select Status</option>
+          <option value="ACTIVE">Active</option>
+          <option value="INACTIVE">Inactive</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row mb-4">
+      <div class="col-12 text-end">
+        <button type="submit" class="btn btn-success" [disabled]="showForm.invalid">Save Show Schedule</button>
+      </div>
+    </div>
+  </form>
+
+  <!-- Table of saved schedules -->
+ <div class="bg-light p-2 mt-3 mb-1 rounded shadow-sm">
+    <h5 class="mb-0">Saved Show Schedules List :</h5>
+  </div>
+  <table class="auditorium-table">
+    <thead class="table-light">
+      <tr>
+        <th>Sr.No</th>
+        <th>Show Start Time</th>
+        <th>Status</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let item of showList; let i = index">
+        <td>{{ i + 1 }}</td>
+        <td>{{ formatTime(item.showTime) }}</td>
+
+        <!-- Status as dropdown -->
+        <td>
+          <select class="form-select form-select-sm" [(ngModel)]="item.status" name="status{{i}}">
+            <option value="ACTIVE">Active</option>
+            <option value="INACTIVE">Inactive</option>
+          </select>
+        </td>
+
+        <!-- Save button to confirm change -->
+        <td class="actions-cell">
+          <button class="btn btn-sm btn-primary" (click)="updateStatus(i, item.status)">
+            Edit
+          </button>
+        </td>
+      </tr>
+
+      <tr *ngIf="showList.length === 0">
+        <td colspan="4" class="text-center">No data yet</td>
+      </tr>
+    </tbody>
+  </table>
+
+</div>

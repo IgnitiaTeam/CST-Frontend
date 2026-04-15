@@ -1,0 +1,169 @@
+<!-- booking-step1.component.html -->
+<div class="bk-content">
+
+  <!-- AUTO-SELECTED PLANETARIUM + SHOW INFO CARD -->
+  <div class="bk-pl-info-card" *ngIf="selectedPlanetarium.name">
+    <div class="bk-pl-info-img-wrap">
+      <img
+        [src]="selectedPlanetarium.image"
+        [alt]="selectedPlanetarium.name"
+        class="bk-pl-info-img"
+        onerror="this.src='assets/img4.jpg'">
+
+      <div class="bk-pl-info-sel-badge">✓ Auto Selected</div>
+    </div>
+    
+
+    <div class="bk-pl-info-details">
+      <div class="bk-pl-info-section-label">🏛️ Planetarium</div>
+      <div class="bk-pl-info-name">{{ selectedPlanetarium.name }}</div>
+
+      <div class="bk-pl-info-row">
+        <span class="bk-pl-info-ico">📍</span>
+        <span class="bk-pl-info-txt">{{ selectedPlanetarium.location }}</span>
+      </div>
+
+      <div class="bk-pl-info-row">
+        <span class="bk-pl-info-ico">🕐</span>
+        <span class="bk-pl-info-txt">{{ selectedPlanetarium.timing }}</span>
+      </div>
+
+      <div class="bk-pl-info-sep"></div>
+
+      <div class="bk-pl-info-section-label">🎬 Selected Show</div>
+      <div class="bk-pl-info-show-name">{{ selectedShowTheme.name }}</div>
+      <div class="bk-pl-info-show-desc">{{ selectedShowTheme.description }}</div>
+
+      <div class="bk-pl-info-chips">
+        <span
+          class="bk-plc bk-plc-type"
+          [class.bk-plc-2d]="showType==='2D'"
+          [class.bk-plc-3d]="showType==='3D'">
+          🎥 {{ showType }} Show
+        </span>
+
+        <span class="bk-plc bk-plc-lang">
+          🌐 {{ showLanguage === 'hindi' ? 'Hindi' : 'English' }}
+        </span>
+
+        <span class="bk-plc bk-plc-dur">
+          ⏱ {{ selectedShowTheme.duration }} min
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bk-step-topbar bk-step-topbar-dt" style="margin-top:.75rem;margin-bottom:.5rem">
+    <div class="bk-step-topbar-title">
+      <h2>Select Date &amp; Time</h2>
+      <p>
+        Choose your preferred show timing
+        <ng-container *ngIf="selectedPlanetarium.name">
+          at <strong>{{ selectedPlanetarium.name }}</strong>
+        </ng-container>
+      </p>
+    </div>
+  </div>
+
+  <div class="bk-dt-layout">
+
+    <!-- Calendar column -->
+    <div class="bk-cal-col">
+      <div class="bk-col-title">Select Date</div>
+
+      <div class="bk-cal-card">
+        <div class="bk-cal-hd">
+          <button
+            class="bk-cal-nav"
+            type="button"
+            (click)="previousMonth()"
+            [disabled]="!canNavigateToPreviousMonth()">
+            ‹
+          </button>
+
+          <span class="bk-cal-month">{{ monthNames[selectedMonth] }} {{ selectedYear }}</span>
+
+          <button class="bk-cal-nav" type="button" (click)="nextMonth()">›</button>
+        </div>
+
+        <div class="bk-cal-weekdays">
+          <span *ngFor="let d of ['Su','Mo','Tu','We','Th','Fr','Sa']">{{ d }}</span>
+        </div>
+
+        <div class="bk-cal-grid">
+          <div
+            *ngFor="let day of calendarDays"
+            class="bk-cal-day"
+            [class.bk-other]="!day.isCurrentMonth"
+            [class.bk-today]="day.isToday"
+            [class.bk-cal-selected]="day.isSelected"
+            [class.bk-past]="day.isPast"
+            (click)="selectDate(day)">
+            {{ day.date }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Timings column -->
+    <div class="bk-tim-col">
+      <div class="bk-col-title">
+        Available Shows — {{ formatShortDate(selectedDate) }}
+      </div>
+
+      <div class="bk-timings-scroll">
+
+        <!-- Loading state -->
+        <div *ngIf="timingsLoading" class="bk-no-shows">
+          Loading...
+        </div>
+
+        <!-- Empty state -->
+        <div *ngIf="!timingsLoading && showTimings.length === 0" class="bk-no-shows">
+          No shows available
+        </div>
+
+        <!-- Timings list -->
+        <div
+          *ngFor="let t of showTimings"
+          class="bk-timing-row"
+          [class.bk-timing-selected]="selectedTiming?.id === t.id"
+          [class.bk-timing-low]="t.status === 'low'"
+          (click)="selectTiming(t)">
+
+          <div class="bk-timing-top">
+            <span class="bk-timing-clock">🕐</span>
+            <span class="bk-timing-time">{{ t.time }}</span>
+            <span class="bk-timing-arrow">→</span>
+          </div>
+
+          <div class="bk-seats-lbl" [class]="'bk-seats-' + t.status">
+            {{ t.seatsLeft }} seats left
+          </div>
+
+          <div class="bk-seats-bar-bg">
+            <div
+              class="bk-seats-bar-fill"
+              [class]="'bk-fill-' + t.status"
+              [style.width.%]="t.totalSeats ? (t.seatsLeft / t.totalSeats) * 100 : 0">
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Continue button (Step 1 -> Step 2) -->
+      <div class="bk-footer-bar bk-footer-right" style="margin-top:.75rem">
+        <button
+          type="button"
+          class="bk-btn bk-btn-confirm"
+          (click)="onContinue()"
+          [disabled]="!selectedTiming">
+          Continue →
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+</div>

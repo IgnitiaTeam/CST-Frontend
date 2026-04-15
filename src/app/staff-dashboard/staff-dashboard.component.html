@@ -1,0 +1,101 @@
+<div class="dashboard-container">
+
+  <!-- ══ SIDEBAR ══════════════════════════════════════════════ -->
+  <aside class="sidebar" [class.collapsed]="sidebarCollapsed">
+
+    <!-- Collapse / expand toggle -->
+    <button class="sidebar-toggle"
+            (click)="sidebarCollapsed = !sidebarCollapsed"
+            [title]="sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'">
+      <span class="toggle-arrow">◀</span>
+    </button>
+
+    <!-- Header -->
+    <div class="sidebar-header">
+      <span class="sidebar-logo">🎭</span>
+      <div class="sidebar-title-wrap">
+        <h2>Planetarium</h2>
+        <p class="sidebar-subtitle">Booking System</p>
+      </div>
+    </div>
+
+    <!-- Nav -->
+    <nav class="sidebar-nav">
+      <ul>
+        <li [class.active]="router.url.includes('booking-dashbaord')">
+          <a routerLink="/staff-dashboard/booking-dashbaord" data-label="Show Booking">
+            <span class="icon">📋</span>
+            <span class="nav-label">Ticket Booking</span>
+          </a>
+        </li>
+        <li [class.active]="router.url.includes('payment')">
+          <a routerLink="/staff-dashboard/payment" data-label="Payment">
+            <span class="icon">💳</span>
+            <span class="nav-label">Payment</span>
+          </a>
+        </li>
+        <!-- <li [class.active]="router.url.includes('special-booking-req')">
+          <a routerLink="/staff-dashboard/special-booking-req" data-label="Special Booking">
+            <span class="icon">⭐</span>
+            <span class="nav-label">Special Booking Approval</span>
+          </a>
+        </li> -->
+                <li [class.active]="router.url.includes('special-booking-req')">
+          <a routerLink="/staff-dashboard/booking-cancellation" data-label="Special Booking">
+            <span class="icon">⭐</span>
+            <span class="nav-label">Booking Cancellation</span>
+          </a>
+        </li>
+         <li [class.active]="router.url.includes('special-booking-req')">
+          <a routerLink="/staff-dashboard/special-booking-req-staff" data-label="Special Booking">
+            <span class="icon">⭐</span>
+            <span class="nav-label">Special Booking Approval</span>
+          </a>
+        </li>
+           <li [class.active]="router.url.includes('booking-reports')">
+          <a routerLink="/staff-dashboard/booking-reports" data-label="Reports">
+            <span class="icon">📊</span>
+            <span class="nav-label">Reports</span>
+          </a>
+        </li>
+                 <li [class.active]="router.url.includes('daily-booking-reports')">
+          <a routerLink="/staff-dashboard/daily-booking-reports" data-label="Reports">
+            <span class="icon">📊</span>
+            <span class="nav-label">Daily-booking-reports</span>
+          </a>
+        </li>
+                  <li [class.active]="router.url.includes('transaction-reports')">
+          <a routerLink="/staff-dashboard/transaction-reports" data-label="Reports">
+            <span class="icon">📊</span>
+            <span class="nav-label">Transaction Reports</span>
+          </a>
+        </li>
+   
+        <li>
+          <a (click)="logout()" data-label="Logout" style="cursor:pointer">
+            <span class="icon">🚪</span>
+            <span class="nav-label">Logout</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+    <!-- Footer -->
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <span class="user-icon">👤</span>
+        <div class="user-details">
+          <p class="user-name">Admin User</p>
+          <p class="user-role">Administrator</p>
+        </div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ══ MAIN CONTENT ══════════════════════════════════════════ -->
+  <main class="main-content">
+    <router-outlet></router-outlet>
+  </main>
+
+</div>

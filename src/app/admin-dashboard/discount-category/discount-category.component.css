@@ -1,0 +1,68 @@
+.page-container {
+  padding: 30px;
+  background: linear-gradient(to right, #eef2f7, #f8fafc);
+  min-height: 100vh;
+}
+
+/* HEADER */
+.header-box {
+  background: linear-gradient(to right, #4e73df, #1cc88a);
+  color: white;
+  font-family: 'Poppins', sans-serif;
+  font-size: 15px;
+  font-weight: 300;
+  letter-spacing: 1px;
+}
+
+.header-box h3 {
+  font-size: 24px;
+  margin-bottom: 5px;
+}
+
+.auditorium-table {
+  width: 100%;
+  border: 1px solid #a1a1a1;
+  border-collapse: collapse;
+}
+
+.auditorium-table thead {
+  background: #1e2941;
+  color: white;
+}
+
+.auditorium-table th,
+.auditorium-table td {
+  font-weight: 600; /* Same as fw-semibold */
+  font-size: 14px;
+  border: 1px solid #ccc;  
+  padding: 12px;
+  text-align: left;
+}
+
+.auditorium-table tbody tr:hover {
+  background: #f1f5f9;
+}
+
+
+/* BUTTONS IN TABLE */
+.actions-cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+
+.actions-cell button {
+  background: linear-gradient(135deg, #121f3d, #0a1227);
+  border: none;
+  color: white;
+  border-radius: 8px;
+  font-weight: 300;
+  cursor: pointer;
+  transition: 0.3s ease;
+}
+
+.actions-cell button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(11, 22, 44, 0.3);
+}

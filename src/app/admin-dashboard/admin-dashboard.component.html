@@ -1,0 +1,130 @@
+<div class="admin-dashboard">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">
+        <span class="logo-icon">🏛️</span>
+        <span class="logo-text">CST Planetarium</span>
+      </div>
+      <span class="admin-badge">Admin Panel</span>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a routerLink="/admin-dashboard/add-adutorium"  class="nav-item">
+        <span class="nav-icon">📊</span>
+        <span class="nav-text">Add Auditorium</span>
+      </a>
+    
+
+          <!-- Show Management with Bottom Submenu -->
+ <div class="has-submenu">
+  <input type="checkbox" id="showSubmenuToggle" class="submenu-checkbox">
+
+  <label for="showSubmenuToggle" class="nav-item">
+    <span class="nav-icon">🎭</span>
+    <span class="nav-text">Show Management</span>
+  </label>
+
+  <div class="submenu">
+    <a routerLink="/admin-dashboard/showday-management"  class="submenu-item">
+      <span class="submenu-icon">➕</span>
+      <span>Add Shows</span>
+    </a>
+
+     <!-- <a routerLink="/admin-dashboard/showday-management/add-show-with-show-time"  class="submenu-item">
+      <span class="submenu-icon">⏰</span>
+      <span>Show Schedule by Start Time</span>
+    </a> -->
+
+       <a routerLink="/admin-dashboard/show-time-master"  class="submenu-item">
+      <span class="submenu-icon">⏰</span>
+      <span>Time Master</span>
+    </a>
+      
+
+    <a routerLink="/admin-dashboard/showday-management/manage-show-time" class="submenu-item">
+      <span class="submenu-icon">📅</span>
+      <span>Show Schedule Overview(By Show Date)</span>
+    </a>
+  </div>
+</div>
+
+      <!-- <a href="#" class="nav-item">
+        <span class="nav-icon">🎫</span>
+        <span class="nav-text">Ticket Booking</span>
+      </a>
+      <a href="#" class="nav-item ">
+        <span class="nav-icon">👤</span>
+        <span class="nav-text">Administrator Management</span>
+      </a> -->
+      <a routerLink="/admin-dashboard/holiday-management" class="nav-item ">
+     <span class="nav-icon">📅</span>
+     <span class="nav-text">Holiday Management</span>
+      </a>  
+      <a routerLink="/admin-dashboard/add-fee-master" class="nav-item">
+        <span class="nav-icon">💳</span>
+        <span class="nav-text">Fee master</span>
+      </a>
+
+         <!-- <a routerLink="/admin-dashboard/booking-category-master" class="nav-item">
+        <span class="nav-icon">🎫</span>
+        <span class="nav-text">Booking Category Master</span>
+      </a> -->
+           <a routerLink="/admin-dashboard/discount-category" class="nav-item">
+        <span class="nav-icon">🏷️</span>
+        <span class="nav-text">Discount Category Master</span>
+      </a>
+      <a routerLink="/admin-dashboard/booking-cancellation-admin-approval" class="nav-item">
+        <span class="nav-icon">⏳</span>
+        <span class="nav-text">Booking Cancellation Request </span>
+      </a>
+      	  <a routerLink="/admin-dashboard/special-booking-req" class="nav-item">
+        <span class="nav-icon">⏳</span>
+        <span class="nav-text">Special Booking Approval </span>
+        </a>
+      
+ 
+      <!-- <a href="#" class="nav-item">
+        <span class="nav-icon">💳</span>
+        <span class="nav-text">Payments</span>
+      </a>
+      <a href="#" class="nav-item">
+        <span class="nav-icon">📈</span>
+        <span class="nav-text">Reports</span>
+      </a>
+      <a href="#" class="nav-item">
+        <span class="nav-icon">⚙️</span>
+        <span class="nav-text">Settings</span>
+      </a> -->
+    </nav>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <!-- Top Bar -->
+       <!-- <button class="menu-toggle" (click)="toggleSidebar()">☰</button> -->
+ <header class="top-bar">
+  <h1 class="page-title">Administrator Management</h1>
+
+  <div class="user-section">
+
+
+    <div class="user-profile">
+      <!-- <img src="https://via.placeholder.com/40" alt="John Doe"> -->
+      <span class="user-name">{{ adminName }} </span>
+      <!-- <span class="dropdown-icon">▼</span> -->
+    </div>
+      <!-- Logout Button -->
+    <button class="logout-btn" (click)="logout()">Logout</button>
+  </div>
+</header>
+
+
+
+       <!-- <div class="custom-main-content"> -->
+      <router-outlet></router-outlet>
+       <!-- </div> -->
+    <!-- Content Area -->
+    
+  </main>
+</div>

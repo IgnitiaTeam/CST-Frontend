@@ -1,0 +1,188 @@
+/* ===== BASE ===== */
+.container {
+  padding: 16px;
+  background: #f8fafc;
+  min-height: 100vh;
+  font-family: system-ui, sans-serif;
+}
+
+.title {
+  font-size: 20px;
+  margin-bottom: 12px;
+  color: #1f2937;
+}
+
+/* ===== FILTER ===== */
+
+
+input {
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+}
+
+
+
+/* ===== TABLE ===== */
+.table-card {
+  margin-top: 12px;
+  background: white;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+/* HEADER */
+thead {
+  background: #f1f5f9;
+}
+
+th {
+  padding: 10px;
+  font-size: 13px;
+  text-align: left;
+  color: #374151;
+}
+
+/* BODY */
+td {
+  padding: 10px;
+  font-size: 13px;
+  border-top: 1px solid #f1f5f9;
+}
+
+tr:hover {
+  background: #f9fafb;
+}
+
+/* DETAILS */
+.details {
+  display: flex;
+  flex-direction: column;
+}
+
+.ticket {
+  font-weight: 500;
+}
+
+.date {
+  font-size: 11px;
+  color: #6b7280;
+}
+
+/* BADGES */
+.badge {
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+}
+
+.deposit {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+.deduction {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+/* PAYMENT */
+.payment.cash {
+  color: #d97706;
+}
+
+.payment.online {
+  color: #2563eb;
+}
+
+/* AMOUNT */
+.credit {
+  color: #16a34a;
+  font-weight: 500;
+}
+
+.debit {
+  color: #dc2626;
+  font-weight: 500;
+}
+
+/* LOADER / NO DATA */
+.loader, .no-data {
+  margin-top: 12px;
+  text-align: center;
+  color: #6b7280;
+}
+
+.filter-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;   /* ✅ Align all items bottom */
+  gap: 12px;
+  background: #ffffff;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+}
+
+/* Make fields same height */
+.field {
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+}
+
+/* Button container */
+.actions {
+  display: flex;
+  align-items: flex-end;  /* ✅ align with input */
+}
+
+/* Button height match input */
+.btn-primary {
+  background: #2563eb;
+  color: white;
+  border: none;
+  padding: 8px 16px;   /* slightly bigger */
+  border-radius: 6px;
+  cursor: pointer;
+  height: 36px;        /* ✅ same as input */
+}
+
+/* ===== MOBILE ===== */
+@media (max-width: 600px) {
+
+  table, thead, tbody, tr, td, th {
+    display: block;
+  }
+
+  thead {
+    display: none;
+  }
+
+  tr {
+    background: white;
+    margin-bottom: 10px;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #e5e7eb;
+  }
+
+  td {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    border: none;
+  }
+
+  td::before {
+    content: attr(data-label);
+    font-weight: 500;
+    color: #6b7280;
+  }
+}

@@ -1,0 +1,263 @@
+<!-- booking-wizard.component.html (4 steps + Resume & Pay modal) -->
+
+<!-- ======================
+     STEPPER
+====================== -->
+<div class="bk-stepper">
+  <div class="bk-stepper-inner">
+
+    <!-- STEP 1 -->
+    <button
+      type="button"
+      class="bk-step-item"
+      [class.bk-active]="currentStep===1"
+      [class.bk-done]="!!selectedTiming"
+      (click)="goToStep(1)">
+      <div class="bk-step-circle">
+        <span *ngIf="!selectedTiming">1</span>
+        <span *ngIf="selectedTiming" class="bk-check">✓</span>
+      </div>
+      <span class="bk-step-label">Date &amp; Time</span>
+    </button>
+
+    <div class="bk-step-line" [class.bk-done]="!!selectedTiming"></div>
+
+    <!-- STEP 2 -->
+    <button
+      type="button"
+      class="bk-step-item"
+      [class.bk-active]="currentStep===2"
+      [class.bk-done]="step2Complete"
+      [disabled]="!selectedTiming"
+      (click)="goToStep(2)">
+      <div class="bk-step-circle">
+        <span *ngIf="!step2Complete">2</span>
+        <span *ngIf="step2Complete" class="bk-check">✓</span>
+      </div>
+      <span class="bk-step-label">Details</span>
+    </button>
+
+    <div class="bk-step-line" [class.bk-done]="step2Complete"></div>
+
+    <!-- STEP 3 (PAYMENT) -->
+    <button
+      type="button"
+      class="bk-step-item"
+      [class.bk-active]="currentStep===3"
+      [class.bk-done]="!!bookingId"
+      [disabled]="!step2Complete"
+      (click)="goToStep(3)">
+      <div class="bk-step-circle">
+        <span *ngIf="!bookingId">3</span>
+        <span *ngIf="bookingId" class="bk-check">✓</span>
+      </div>
+      <span class="bk-step-label">Payment</span>
+    </button>
+
+    <div class="bk-step-line" [class.bk-done]="!!bookingId"></div>
+
+    <!-- STEP 4 (CONFIRMED) -->
+    <button
+      type="button"
+      class="bk-step-item"
+      [class.bk-active]="currentStep===4"
+      [disabled]="!bookingId"
+      (click)="goToStep(4)">
+      <div class="bk-step-circle">
+        <span>4</span>
+      </div>
+      <span class="bk-step-label">Get Ticket</span>
+    </button>
+
+  </div>
+</div>
+<!-- ── Already booked? Resume & Pay bar ── -->
+<div class="bk-resume-float" *ngIf="currentStep<3">
+  <button class="bk-resume-float-btn" type="button" (click)="openResumeModal()">
+    🔖 Already booked? <strong>Resume &amp; Pay</strong>
+  </button>
+</div>
+
+<!-- ======================
+     PAGE CONTENT
+====================== -->
+<div class="bk-page">
+  <div class="bk-wrap">
+
+    <ng-container [ngSwitch]="currentStep">
+
+      <!-- STEP 1 -->
+      <app-booking-step1
+        *ngSwitchCase="1"
+        (completed)="onStep1Completed($event)">
+      </app-booking-step1>
+
+      <!-- STEP 2 -->
+      <app-booking-step2
+        *ngSwitchCase="2"
+        [selectedDate]="selectedDate!"
+        [selectedTiming]="selectedTiming"
+        [selectedTheme]="selectedTheme"
+        [selectedPlanetarium]="selectedPlanetarium"
+        [initialPayload]="detailsPayload"
+        (draftChange)="onStep2DraftChange($event)"
+        (back)="goToStep(1)"
+        (saved)="onStep2Saved($event)">
+      </app-booking-step2>
+
+      <!-- STEP 3 (Payment) -->
+      <app-booking-step4
+        *ngSwitchCase="3"
+        [selectedDate]="selectedDate!"
+        [selectedTiming]="selectedTiming"
+        [selectedTheme]="selectedTheme"
+        [detailsPayload]="detailsPayload"
+        [bookingReference]="bookingReference"
+        [paymentMethod]="paymentMethod === 'counter' ? 'cash' : 'online'"
+        (back)="goToStep(2)"
+        (bookingCreated)="onStep3BookingCreated()"
+        (confirmed)="onStep3Confirmed($event)">
+      </app-booking-step4>
+
+      <!-- STEP 4 (Confirmed) -->
+      <app-booking-step3
+        *ngSwitchCase="4"
+        [bookingId]="bookingId"
+        [paymentMethod]="paymentMethod"
+        [qrImage]="qrImage"
+        [planetariumName]="selectedPlanetarium?.name"
+        [showName]="selectedTheme?.name"
+        [showType]="selectedTheme?.showType"
+        [showLanguage]="selectedTheme?.showLanguage"
+        [selectedDate]="selectedDate"
+        [selectedTimingText]="selectedTiming?.time">
+      </app-booking-step3>
+
+    </ng-container>
+
+  </div>
+</div>
+
+<!-- ======================
+     Resume & Pay (Floating + Modal)
+     (Add this to BookingWizard)
+====================== -->
+
+
+
+<div class="bk-resume-overlay" *ngIf="showResumeModal" (click)="closeResumeModal()">
+  <div class="bk-resume-modal" (click)="$event.stopPropagation()">
+
+    <div class="bk-resume-modal-hd">
+      <div class="bk-resume-modal-title">
+        <span class="bk-resume-modal-ico">🔖</span>
+        <div>
+          <div class="bk-resume-modal-h">Resume Pending Booking</div>
+          <div class="bk-resume-modal-sub">
+            <ng-container *ngIf="resumeStep===1">Enter your Reference ID to continue</ng-container>
+            <ng-container *ngIf="resumeStep===2">OTP sent to your registered mobile</ng-container>
+          </div>
+        </div>
+      </div>
+      <button class="bk-resume-close" type="button" (click)="closeResumeModal()">✕</button>
+    </div>
+
+    <!-- STEP 1: Reference ID -->
+    <ng-container *ngIf="resumeStep===1">
+      <div class="bk-resume-modal-bd">
+        <label class="bk-resume-lbl">
+          Reference ID <span class="bk-req">*</span>
+        </label>
+
+        <input
+          class="bk-resume-input"
+          type="text"
+          [(ngModel)]="resumeInput"
+          placeholder="e.g. REF202627GG401"
+          (keyup.enter)="sendResumeOtp()">
+
+        <div class="bk-resume-error" *ngIf="resumeError">⚠️ {{ resumeError }}</div>
+        <div class="bk-resume-hint">
+          Your Reference ID was shown after confirming your booking details.
+        </div>
+      </div>
+
+      <div class="bk-resume-modal-ft">
+        <button class="bk-btn bk-btn-secondary" type="button" (click)="closeResumeModal()">Cancel</button>
+
+        <button
+          class="bk-btn bk-btn-confirm"
+          type="button"
+          (click)="sendResumeOtp()"
+          [disabled]="resumeLoading">
+          <ng-container *ngIf="!resumeLoading">📲 Send OTP</ng-container>
+          <ng-container *ngIf="resumeLoading">Sending...</ng-container>
+        </button>
+      </div>
+    </ng-container>
+
+    <!-- STEP 2: OTP -->
+    <ng-container *ngIf="resumeStep===2">
+      <div class="bk-resume-modal-bd">
+
+        <div class="bk-otp-sent-banner">
+          <span class="bk-otp-sent-ico">✅</span>
+          <div>
+            <div class="bk-otp-sent-title">OTP Sent Successfully</div>
+            <div class="bk-otp-sent-sub">
+              A 6-digit OTP has been sent to <strong>{{ getMaskedMobile() }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <label class="bk-resume-lbl" style="margin-top:.6rem">
+          Enter OTP <span class="bk-req">*</span>
+        </label>
+
+        <div class="bk-otp-input-row">
+          <input
+            class="bk-otp-input"
+            type="text"
+            inputmode="numeric"
+            maxlength="6"
+            [(ngModel)]="otpInput"
+            placeholder="• • • • • •"
+            (keyup.enter)="verifyResumeOtp()">
+
+          <button
+            class="bk-otp-resend-btn"
+            type="button"
+            (click)="resendOtp()"
+            [disabled]="otpResendTimer>0 || resumeLoading">
+            <ng-container *ngIf="otpResendTimer>0">Resend in {{ otpResendTimer }}s</ng-container>
+            <ng-container *ngIf="otpResendTimer===0">Resend OTP</ng-container>
+          </button>
+        </div>
+
+        <div class="bk-resume-error" *ngIf="resumeError">⚠️ {{ resumeError }}</div>
+        <div class="bk-resume-hint">
+          OTP is valid for 10 minutes. Use <strong>123456</strong> for demo.
+        </div>
+      </div>
+
+      <div class="bk-resume-modal-ft">
+        <button
+          class="bk-btn bk-btn-secondary"
+          type="button"
+          (click)="resumeStep=1; resumeError=''">
+          ← Back
+        </button>
+
+        <button
+          class="bk-btn bk-btn-confirm"
+          type="button"
+          (click)="verifyResumeOtp()"
+          [disabled]="resumeLoading">
+          <ng-container *ngIf="!resumeLoading">✅ Verify &amp; Go to Payment</ng-container>
+          <ng-container *ngIf="resumeLoading">Verifying...</ng-container>
+        </button>
+      </div>
+    </ng-container>
+
+  </div>
+</div>

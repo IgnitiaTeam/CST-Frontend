@@ -1,0 +1,289 @@
+<div class="page-container">
+
+    <div class="header-box p-3 rounded text-center mb-2 shadow-sm">
+    <h3 class="text-center mb-2"> Show Date & Schedule Management</h3>
+  </div>
+
+
+  <div class="card shadow-sm p-2" *ngIf="isMultipleAddShow">
+
+
+    <button type="button" (click)="addSingleShow()" class="btn btn-primary btn-sm d-flex align-items-center gap-1 mb-2">
+      <span class="fw-bold">+</span> Add Single Show
+    </button>
+
+    <div class="d-flex align-items-center gap-3 mb-2">
+
+      <span class="fw-bold">
+        Manage Calendar For Show Time :
+      </span>
+
+      <label class="mb-0">From Date:</label>
+      <input type="date" class="form-control form-control-sm w-auto" [(ngModel)]="fromDate"   [min]="today"
+        (change)="loadShows(); onFilterChange()">
+
+      <label class="mb-0">To Date:</label>
+      <input type="date" class="form-control form-control-sm w-auto" [(ngModel)]="toDate" [min]="today"
+        (change)="loadShows(); onFilterChange()">
+
+    </div>
+
+
+    <div class="table-responsive ">
+      <div class="d-flex align-items-center gap-3 mb-2">
+        <label class="mb-0">Planetarium:</label>
+        <select class="form-select form-select-sm bg-light" [(ngModel)]="selectedPlanetariumId"
+          (change)="onPlanetariumChange(); onFilterChange()">
+          <option *ngFor="let p of planetariums" [value]="p.planetariumId">
+            {{ p.name }}
+          </option>
+        </select>
+        <label class="mb-0">Auditorium:</label>
+        <select class="form-select form-select-sm bg-light" [(ngModel)]="selectedAuditoriumId"
+          (change)="onFilterChange()">
+          <!-- <option value="">-- Select Auditorium --</option> -->
+          <option *ngFor="let a of auditoriums" [value]="a.auditoriumId">
+            {{ a.auditoriumName }}
+          </option>
+        </select>
+      </div>
+      <div >
+        <table class="auditorium-table" >
+          <thead class="table-light">
+            <tr>
+              <th>Sr.No</th>
+              <th>Show Name</th>
+              <th>Type</th>
+              <th>Category</th>
+              <th>Language</th>
+              <th>Show Date</th>
+              <th>Start Time</th>
+              <th>End Time</th>
+              <th>No Of Seats</th>
+              <th>Genreal Fees</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngFor="let show of shows; let i = index">
+              <td>{{i+1}}</td>
+              <td>{{ show.showName }}</td>
+              <td>{{ show.showType }}</td>
+              <td>{{ show.showCategory }}</td>
+              <td>{{ show.showLanguage }}</td>
+              <td>{{ show.showDate | date:'yyyy-MM-dd' }}</td>
+              <td>{{ show.startTime }}</td>
+               <td>{{ show.endTime }}</td>
+              <td>{{ show.noOfSeat }}</td>
+               <td>{{ show.feeAmount }}</td>
+              <td>
+                <select class="form-select form-select-sm" [(ngModel)]="show.status">
+                  <option [ngValue]="'A'">Active</option>
+                  <option [ngValue]="'I'">Inactive</option>
+                </select>
+              </td>
+              <td>
+                <button class="btn btn-danger btn-sm" (click)="removeRow(i)">🗑 </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+
+    <div class="actions">
+      <!-- <button class="btn btn-primary btn-sm me-2" (click)="addRow()">➕ Add Row</button> -->
+      <button type="submit" class="btn btn-success " (click)="saveShowList()">
+        Save All Shows
+      </button>
+    </div>
+  </div>
+
+
+
+  <div class="card shadow-sm p-2 mb-4" *ngIf="!isMultipleAddShow">
+    <button type="button" (click)="addMultiShow()" class="btn btn-primary btn-sm d-flex align-items-center gap-1">
+      <span class="fw-bold">+</span> Add Multi Show
+    </button>
+
+
+    <div class="row">
+      <div class="col-md-6 mb-3">
+        <label >Planetarium :</label>
+        <select class="form-select form-select-sm bg-light" [(ngModel)]="selectedPlanetariumId"
+          (change)="onPlanetariumChange()">
+          <option *ngFor="let p of planetariums" [value]="p.planetariumId">
+            {{ p.name }}
+          </option>
+        </select>
+      </div>
+
+      <div class="col-md-6 mb-3">
+        <label >Auditorium :</label>
+        <select class="form-select form-select-sm bg-light" [(ngModel)]="selectedAuditoriumId"
+          (change)="onAuditoriumChange($event)">
+          <!-- <option value="">-- Select Auditorium --</option> -->
+          <option *ngFor="let a of auditoriums" [value]="a.auditoriumId">
+            {{ a.auditoriumName }}
+          </option>
+        </select>
+      </div>
+    </div>
+    <form  id="showTimeForm" (ngSubmit)="saveShowTime()" #showTimeForm="ngForm">
+
+      <!-- Venue Section -->
+
+
+      <!-- Show Name -->
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label >Show Name :</label>
+
+          <select id="showName" class="form-select form-select-sm" required [(ngModel)]="showTime.showId" name="showId">
+            <option value="" disabled selected>Select Show</option>
+            <option *ngFor="let show of saveshows" [value]="show.showId">
+              {{ show.showName }}
+            </option>
+          </select>
+        </div>
+
+        <div class="col-md-6 mb-3">
+          <label >Max Seats :</label>
+          <input type="number" id="maxSeats" class="form-control form-control-sm" placeholder="Enter maximum seats"
+            required [(ngModel)]="showTime.maxSeats" name="maxSeats" disabled readonly>
+        </div>
+      </div>
+
+      <!-- Show Date & Time -->
+      <div class="row">
+        <div class="col-md-4 mb-3">
+          <label >Show Date :</label>
+          <input type="date" id="showDate" class="form-control form-control-sm" required [(ngModel)]="showTime.showDate"
+            name="showDate">
+        </div>
+
+        <div class="col-md-4 mb-3">
+          <label >Start Time :</label>
+          <select id="startTime" class="form-select form-select-sm" required [(ngModel)]="showTime.startTime"
+            name="startTime">
+            <option value="" disabled selected>Select Show</option>
+            <option *ngFor="let st of showTimesList" [value]="st.showTime">
+              {{ st.showTime }}
+            </option>
+          </select>
+          <!-- <input type="time" id="startTime" class="form-control form-control-sm" required [(ngModel)]="showTime.startTime" name="startTime"> -->
+        </div>
+
+        <div class="col-md-4 mb-3">
+          <label >Status :</label>
+          <select class="form-select form-select-sm" required [(ngModel)]="showTime.status" name="status">
+            <option value="" disabled selected>Select status</option>
+            <option value="A">Active</option>
+            <option value="I">Inactive</option>
+          </select>
+
+        </div>
+      </div>
+
+  
+
+      <!-- Submit -->
+      <div class="actions">
+        <button type="submit" class="btn btn-success ">
+          Add Show Time
+        </button>
+      </div>
+
+    </form>
+
+  </div>
+  <!-- Table to display saved show timings -->
+  <div class="card shadow-sm p-4 mt-4">
+           <div class="bg-light p-2 mt-3 mb-1 rounded shadow-sm">
+    <h5 class="mb-0">Saved Show Timings  List:</h5>
+  </div>
+
+
+
+    <div >
+      <table class="auditorium-table">
+        <thead class="table-light">
+          <tr>
+            <th>Sr.No</th>
+            <th>Show Name</th>
+            <th>Show Date</th>
+            <th>Start Time</th>
+            <th>End Time</th>
+            <th>Max Seats</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let st of showTimes | paginate: { itemsPerPage: 5, currentPage: p }; let i = index">
+            <td>{{ (p - 1) * 5 + i + 1 }}</td>
+            <td>{{ st.showName }}</td>
+            <td>{{ st.showDate }}</td>
+            <td>{{ st.startTime }}</td>
+            <td>{{ st.endTime }}</td>
+            <td>{{ st.maxSeats }}</td>
+            <td>
+              <select class="form-select form-select-sm" [(ngModel)]="st.status">
+                <option value="A">Active</option>
+                <option value="I">Inactive</option>
+              </select>
+            </td>
+            <td class="text-center">
+              <button class="btn btn-outline-primary btn-sm me-1" (click)="updateStatus(st)">Change Status</button>
+              <button class="btn btn-outline-primary btn-sm me-1" (click)="feeStatus(st)">View Fee Details</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <pagination-controls class="mt-3 text-center" (pageChange)="p = $event">
+      </pagination-controls>
+    </div>
+  </div>
+
+<!-- Table to display Fee Details saved show timings -->
+   <div class="card shadow-sm p-4 mt-4" *ngIf="hasFeeDetails">
+           <div class="bg-light p-2 mt-3 mb-1 rounded shadow-sm">
+    <!-- <h5 class="mb-0">Show Fee Details List:</h5> -->
+     <h5 class="mb-0">
+      Fee Details for Show: {{ selectedShow?.showName }} ({{ selectedShow?.showDate }})
+    </h5>
+    <p>Start Time: {{ selectedShow?.startTime }} | End Time: {{ selectedShow?.endTime }}</p>
+     <button class="btn btn-outline-primary btn-sm me-1" (click)="close()">close</button>
+  </div>
+
+
+
+    <div >
+      <table class="auditorium-table">
+        <thead class="table-light">
+          <tr>
+            <th>Sr.No</th>
+            <th>Discount Category</th>
+            <th>Show Type</th>
+            <th>Week Name</th>
+            <th>Fee Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let st of showFeeDetails ; let i = index">
+            <td>{{  i + 1 }}</td>
+            <td>{{ st.discountCategory }}</td>
+            <td>{{ st.showType }}</td>
+            <td>{{ st.weekName }}</td>
+            <td>{{ st.feeAmount }}</td>
+          </tr>
+        </tbody>
+      </table>
+
+    </div>
+  </div>
+
+</div>

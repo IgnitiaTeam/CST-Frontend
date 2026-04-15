@@ -1,0 +1,189 @@
+<!-- booking-step4.component.html (PAYMENT STEP) -->
+
+<div class="step-content">
+
+  <div class="bk-step-topbar" style="margin-bottom: 12px;">
+    <button class="bk-back-arrow" type="button" (click)="back.emit()">&#8592;</button>
+    <div class="bk-step-topbar-title">
+      <h2>Payment</h2>
+      <p>{{ formatDate(selectedDate) }} at {{ selectedTiming?.time }}</p>
+    </div>
+  </div>
+
+  <ng-container *ngIf="detailsPayload; else noData">
+
+    <div class="bk-bid-banner">
+      <div class="bk-bid-label">Your Booking Reference No.</div>
+      <div class="bk-bid-value">{{ bookingReference }}</div>
+      <div class="bk-bid-sub">⏳ Payment Pending — select payment method below</div>
+    </div>
+  
+    <div class="payment-grid">
+
+      <!-- Summary -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-left">
+            <h3>Booking Details</h3>
+          </div>
+        </div>
+        
+
+        <div class="card-body">
+
+           
+          <div class="summary-row">
+            <span>Date &amp; Time</span>
+            <strong>{{ formatDate(selectedDate) }} at {{ selectedTiming?.time }}</strong>
+          </div>
+
+          <div class="summary-row">
+            <span>Show</span>
+            <strong>{{ selectedTheme?.name }} ({{ selectedTheme?.showType }})  ({{ selectedTheme?.showLanguage}})</strong>
+          </div>
+
+          <div class="summary-row">
+            <span>Booking Type</span>
+            <strong>{{ bookingTypeLabel }}</strong>
+          </div>
+
+          <div *ngIf="childTotal > 0" class="summary-row">
+            <span>Children (&lt;5yr)</span>
+            <strong>{{ childTotal }} (Free)</strong>
+          </div>
+
+          <div *ngIf="studentTotal > 0" class="summary-row">
+            <span>Students (&lt;18yr)</span>
+            <strong>{{ studentTotal }}{{ isGroupMode ? ' (Group Rate)' : '' }}</strong>
+          </div>
+
+          <div *ngIf="adultTotal > 0" class="summary-row">
+            <span>Adults (&gt;18yr)</span>
+            <strong>{{ adultTotal }}</strong>
+          </div>
+
+          <div *ngIf="divyangTotal > 0" class="summary-row">
+            <span>Divyang (PwD)</span>
+            <strong>{{ divyangTotal }}</strong>
+          </div>
+
+          <div class="summary-row">
+            <span>Total Visitors</span>
+            <strong>{{ grandTotal }}</strong>
+          </div>
+
+          <div class="summary-divider"></div>
+
+          <div class="summary-row total">
+            <span>Total Amount</span>
+            <strong>₹{{ subtotal }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Payment method -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-left">
+            <div class="card-icon gradient-purple">💳</div>
+            <h3>Payment Method</h3>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <div class="payment-methods-row">
+
+            <!-- CASH -->
+            <label class="pay-card" [class.pay-card-selected]="paymentMethod === 'cash'">
+              <input type="radio" name="payment" value="cash" [(ngModel)]="paymentMethod">
+              <div class="pay-card-inner">
+                <div class="pay-card-icon-wrap">
+                  <span class="pay-card-emoji">💵</span>
+                </div>
+                <div class="pay-card-label">
+                  <strong>Pay at counter</strong>
+                  
+                </div>
+                <div class="pay-card-check" [class.pay-card-check-on]="paymentMethod === 'cash'">
+                  <span *ngIf="paymentMethod === 'cash'">✓</span>
+                </div>
+              </div>
+
+              <div *ngIf="paymentMethod === 'cash'" class="pay-card-detail">
+                <span>Hand over cash to the counter staff after confirmation.</span>
+              </div>
+            </label>
+
+            <!-- ONLINE -->
+            <label class="pay-card" [class.pay-card-selected]="paymentMethod === 'online'">
+              <input type="radio" name="payment" value="online" [(ngModel)]="paymentMethod">
+              <div class="pay-card-inner">
+                <div class="pay-card-icon-wrap">
+                  <span class="pay-card-emoji">🌐</span>
+                </div>
+                <div class="pay-card-label">
+                  <strong>Online</strong>
+                  <span>UPI · Card · Net Banking</span>
+                </div>
+                <div class="pay-card-check" [class.pay-card-check-on]="paymentMethod === 'online'">
+                  <span *ngIf="paymentMethod === 'online'">✓</span>
+                </div>
+              </div>
+
+              <div *ngIf="paymentMethod === 'online'" class="pay-card-detail">
+                <span>Secure online payment</span>
+              </div>
+            </label>
+
+          </div>
+
+          <div class="security-note">
+            <span>🔒</span>
+            <p><strong>Secure Payment:</strong> Encrypted &amp; PCI DSS compliant</p>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Submit -->
+    <div class="nav-actions">
+      <div class="confirm-btn-wrap">
+        <button
+          type="button"
+          class="btn btn-success btn-confirm"
+          [disabled]="saving"
+          (click)="confirmAndPay()">
+          <span class="btn-confirm-icon">✨</span>
+          <span>{{ paymentMethod === 'online' ? 'Pay Online' : 'Confirm (Cash)' }}</span>
+          <span *ngIf="subtotal > 0" class="btn-confirm-amount">₹{{ subtotal }}</span>
+        </button>
+
+        <p *ngIf="saveError" class="confirm-hint">
+          ⚠️ {{ saveError }}
+        </p>
+      </div>
+    </div>
+
+  </ng-container>
+
+  <ng-template #noData>
+    <div class="card">
+      <div class="card-body">
+        Payment data not found. Please go back to Details step.
+      </div>
+    </div>
+  </ng-template>
+
+  <!-- Loader Overlay -->
+<div class="bk-loader-backdrop" *ngIf="saving">
+  <div class="bk-loader">
+    <!-- From Uiverse.io by barisdogansutcu -->
+    <svg viewBox="25 25 50 50">
+      <circle r="20" cy="50" cx="50"></circle>
+    </svg>
+  </div>
+</div>
+
+</div>

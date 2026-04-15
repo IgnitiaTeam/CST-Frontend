@@ -1,0 +1,164 @@
+.page-container {
+  padding: 30px;
+  background: linear-gradient(to right, #eef2f7, #f8fafc);
+  min-height: 100vh;
+}
+
+.header-box {
+    background: linear-gradient(to right, #4e73df, #1cc88a);
+  color: white;
+  font-family: 'Poppins', sans-serif;
+  font-size: 15px;
+  font-weight: 300;
+  text-transform: uppercase;
+  letter-spacing: 1.0px;     
+}
+.header-box h3 {
+  font-size: 20px;
+
+}
+
+/* BUTTON */
+.actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.actions button {
+  padding: 10px 20px;
+    font-size: 12px;
+  background: linear-gradient(135deg, #121f3d, #0a1227);
+  border: none;
+  color: white;
+  border-radius: 8px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: 0.3s ease;
+}
+
+.actions button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(11, 22, 44, 0.3);
+}
+
+
+.auditorium-table {
+  width: 100%;
+  border: 1px solid #a1a1a1;
+  border-collapse: collapse;
+}
+
+.auditorium-table thead {
+  background: #1e2941;
+  color: white;
+}
+
+.auditorium-table th,
+.auditorium-table td {
+  font-weight: 600; /* Same as fw-semibold */
+  font-size: 14px;
+  border: 1px solid #ccc;  
+  padding: 12px;
+  text-align: left;
+}
+
+.auditorium-table tbody tr:hover {
+  background: #f1f5f9;
+}
+
+
+/* Form Styling */
+.card.small-font {
+  font-size: 0.85rem; /* Base font */
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  background-color: #fff;
+  padding: 1rem;
+}
+
+.card.small-font h3,
+.card h4 {
+  font-weight: 600;
+  font-size: clamp(1.3rem, 2vw, 1.6rem); /* Slightly larger headings */
+  color: #2c3e50;
+  margin-bottom: 1rem;
+}
+
+.form-label {
+    font-family: Verdana, sans-serif; /* Change font */
+  font-size: 14px;                     /* Adjust size */
+  font-weight: 500;                     /* Medium / Bold */
+  color: #1e293b;                       /* Dark text color */
+  letter-spacing: 0.5px;    
+}
+
+.form-control-sm,
+.form-select-sm {
+  font-size:0.85rem;;
+  padding: 0.55rem 0.8rem;
+  border-radius: 6px;
+  border: 1px solid #ced4da;
+  transition: all 0.2s ease;
+}
+
+.form-control-sm:focus,
+.form-select-sm:focus {
+  border-color: #5dade2;
+  box-shadow: 0 0 0 3px rgba(93, 173, 226, 0.2);
+}
+
+
+
+
+
+/* Responsive Adjustments */
+@media (max-width: 768px) {
+  .card.small-font {
+    font-size: 0.95rem;
+    padding: 0.8rem;
+  }
+
+  #showTimeTable {
+    font-size: 0.85rem;
+  }
+
+  .form-control-sm,
+  .form-select-sm {
+    font-size: 0.85rem;
+    padding: 0.45rem 0.65rem;
+  }
+
+  .btn-primary {
+    font-size: 0.85rem;
+    padding: 0.45rem 1rem;
+  }
+
+  .card.small-font h3,
+  .card h4 {
+    font-size: 0.85rem;;
+  }
+}
+  .date-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+.table-container {
+  max-height: 400px;       /* Set the scrollable height */
+  overflow-y: auto;        /* Enable vertical scroll */
+  display: block;          /* Make the div a block container */
+}
+
+.table-container table {
+  width: 100%;             /* Make table take full width */
+  border-collapse: collapse;
+}
+
+.table-container thead th {
+  position: sticky;        /* Sticky header */
+  top: 0;
+  background-color: #f8f9fa;
+  z-index: 10;
+}

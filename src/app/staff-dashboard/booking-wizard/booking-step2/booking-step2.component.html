@@ -1,0 +1,750 @@
+<div class="step-content">
+
+  <!-- Top header -->
+  <div class="bk-step-topbar" style="margin-bottom: 12px;">
+    <button class="bk-back-arrow" type="button" (click)="back.emit()">&#8592;</button>
+    <div class="bk-step-topbar-title">
+      <h2>Details</h2>
+      <p>{{ formatDate(selectedDate) }} at {{ selectedTiming?.time }}</p>
+    </div>
+  </div>
+
+  <!-- Small Show Summary (place this near the top of Step 2 / Step 3) -->
+<div class="show-mini-card" *ngIf="selectedTheme">
+  <div class="show-mini-title">{{ selectedTheme.name }}</div> &nbsp;&nbsp;&nbsp;
+
+  <div class="show-mini-chips">
+    <span class="chip">
+      🎥 {{ selectedTheme.showType || '—' }}
+    </span>
+
+    <span class="chip">
+      🌐 {{
+        (selectedTheme.showLanguage || '')
+          ?.toString()
+          ?.toLowerCase()
+          ?.includes('hindi')
+          ? 'Hindi'
+          : 'English'
+      }}
+    </span>
+  </div>
+</div>
+  <!-- ==========================
+       BOOKING TYPE DROPDOWN
+  =========================== -->
+  <div class="card bt-dropdown-card">
+    <div class="card-header">
+      <div class="card-header-left">
+        <div class="card-icon gradient-blue">🎫</div>
+        <h3>Booking Type</h3>
+      </div>
+    </div>
+
+    <div class="card-body bt-dropdown-body">
+      <!-- Trigger -->
+      <div
+        class="bt-trigger"
+        (click)="showBookingDropdown = !showBookingDropdown"
+        [class.bt-trigger-open]="showBookingDropdown">
+
+        <div class="bt-trigger-left">
+          <div class="bt-trigger-icon">
+            {{ selectedBookingType?.icon }}
+          </div>
+
+          <div class="bt-trigger-text">
+            <strong>{{ selectedBookingType?.title }}</strong>
+            <span>{{ selectedBookingType?.description }}</span>
+          </div>
+        </div>
+
+        <div class="bt-trigger-arrow" [class.bt-arrow-up]="showBookingDropdown">▾</div>
+      </div>
+
+      <!-- Dropdown panel -->
+      <div class="bt-panel" [class.bt-panel-open]="showBookingDropdown">
+        <ng-container *ngFor="let type of bookingTypes; let i = index">
+          <div
+            class="bt-option"
+            [class.bt-option-active]="selectedBookingType?.bookingKey === type.bookingKey"
+            (click)="selectBookingType(type); onTimingAndGroupChange(); showBookingDropdown=false">
+
+            <div class="bt-opt-icon">{{ type.icon }}</div>
+
+            <div class="bt-opt-body">
+              <div class="bt-opt-title">
+                {{ type.title }}
+                <span class="bt-opt-range">{{ type.range }}</span>
+              </div>
+
+              <div class="bt-opt-desc">{{ type.description }}</div>
+            </div>
+
+            <div class="bt-opt-check" [class.bt-opt-check-on]="selectedBookingType?.bookingKey === type.bookingKey">
+              <span *ngIf="selectedBookingType?.bookingKey === type.bookingKey">✓</span>
+            </div>
+          </div>
+
+          <div class="bt-opt-divider" *ngIf="i < bookingTypes.length - 1"></div>
+        </ng-container>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================
+       SELECT TICKETS
+  =========================== -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-left">
+        <div class="card-icon gradient-orange">🎟️</div>
+        <h3>Select Tickets</h3>
+        <span *ngIf="getGrandTotal() > 0" class="grand-pill">{{ getGrandTotal() }} visitors</span>
+      </div>
+      <span *ngIf="selectedTheme" class="show-type-badge">{{ selectedTheme.showType }} Show</span>
+    </div>
+
+    <!-- Group banner -->
+    <div
+      *ngIf="selectedBookingType?.bookingKey === 'student_group'
+          || selectedBookingType?.bookingKey === 'general_group'
+          || selectedBookingType?.bookingKey === 'student_group100'"
+      class="group-banner">
+
+      <span class="group-banner-icon">{{ selectedBookingType?.icon }}</span>
+
+      <div class="group-banner-text">
+        <strong>{{ selectedBookingType?.title }}</strong>
+        <span>
+          {{ selectedBookingType?.title }} ({{ selectedBookingType?.visitorRange }}) — group rates applied
+        </span>
+      </div>
+
+      <span class="group-rate-chip" [class.gen-chip]="selectedBookingType?.bookingKey === 'general_group'">
+        {{ selectedBookingType?.bookingKey === 'general_group' ? 'General Group' : 'Student Group' }}
+      </span>
+    </div>
+
+    <!-- Minimum visitor alerts -->
+    <div *ngIf="isStudentGroupBooking && getGrandTotal() > 0 && getGrandTotal() < 25" class="min-visitor-alert">
+      <span class="min-alert-icon">⚠️</span>
+      <div class="min-alert-text">
+        <strong>Minimum 25 visitors required for Student Group</strong>
+        <span>Currently {{ getGrandTotal() }} added — add {{ 25 - getGrandTotal() }} more to proceed</span>
+      </div>
+      <span class="min-alert-badge">{{ getGrandTotal() }} / 25</span>
+    </div>
+
+    <div *ngIf="isGeneralGroupBooking && getGrandTotal() > 0 && getGrandTotal() < 100"
+         class="min-visitor-alert min-alert-blue">
+      <span class="min-alert-icon">⚠️</span>
+      <div class="min-alert-text">
+        <strong>Minimum 100 visitors required for General Group</strong>
+        <span>Currently {{ getGrandTotal() }} added — add {{ 100 - getGrandTotal() }} more to proceed</span>
+      </div>
+      <span class="min-alert-badge">{{ getGrandTotal() }} / 100</span>
+    </div>
+
+    <div class="card-body">
+
+      <!-- VISITOR COUNT TABLE -->
+      <div class="vt-wrap">
+        <table class="vt-table">
+          <thead>
+            <tr>
+              <th class="vt-col-type">Visitor Type</th>
+              <th class="vt-col-num">General Visitor</th>
+              <th class="vt-col-auto">Total <span class="auto-pill">Auto</span></th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <!-- Children -->
+            <tr class="vt-row">
+              <td class="vt-type">
+                <span class="vt-emoji">🧒</span>
+                <div class="vt-info">
+                  <span class="vt-label">Children <span class="vt-age">Below 5 yrs</span></span>
+                  <span class="vt-sub">₹ {{ responseData.childFee }} /ticket</span>
+                </div>
+              </td>
+
+              <td class="vt-num">
+                <div class="ctr">
+                  <button type="button" class="cb" (click)="dec('childGeneral')" [disabled]="counts.childGeneral === 0">−</button>
+                  <input class="ci" type="number" [(ngModel)]="counts.childGeneral" (ngModelChange)="onCounts()" min="0">
+                  <button type="button" class="cb cp" (click)="inc('childGeneral')">+</button>
+                </div>
+              </td>
+
+              <td class="vt-total-cell">
+                <div class="vt-auto-val">{{ childTotal }}</div>
+              </td>
+            </tr>
+
+            <!-- Students -->
+            <tr class="vt-row" *ngIf="selectedBookingType?.bookingKey !== 'general_group'">
+              <td class="vt-type">
+                <span class="vt-emoji">🎓</span>
+                <div class="vt-info">
+                  <span class="vt-label">Students <span class="vt-age">Below 18 yrs</span></span>
+                  <span class="vt-sub">
+                    ₹ {{ responseData.studentFee }} /ticket
+                    <span *ngIf="isGroupMode" class="grp-pill">Group rate active</span>
+                  </span>
+                </div>
+              </td>
+
+              <td class="vt-num">
+                <div class="ctr">
+                  <button
+                    type="button"
+                    class="cb"
+                    (click)="dec('studentGeneral')"
+                    [disabled]="selectedBookingType?.bookingKey === 'student_group'
+                      ? counts.studentGeneral <= 25
+                      : counts.studentGeneral === 0">
+                    −
+                  </button>
+
+                  <input class="ci" type="number" [(ngModel)]="counts.studentGeneral" (ngModelChange)="onCounts()" min="0">
+                  <button type="button" class="cb cp" (click)="inc('studentGeneral')">+</button>
+                </div>
+              </td>
+
+              <td class="vt-total-cell">
+                <div class="vt-auto-val">{{ studentTotal }}</div>
+              </td>
+            </tr>
+
+            <!-- Adults -->
+            <tr class="vt-row">
+              <td class="vt-type">
+                <span class="vt-emoji">🧑</span>
+                <div class="vt-info">
+                  <span class="vt-label">Visitors <span class="vt-age">Above 18 yrs</span></span>
+                  <span class="vt-sub">₹ {{ responseData.generalFee }} /ticket</span>
+                </div>
+              </td>
+
+              <td class="vt-num">
+                <div class="ctr">
+                  <button type="button" class="cb" (click)="dec('adultGeneral')" [disabled]="counts.adultGeneral === 0">−</button>
+                  <input class="ci" type="number" [(ngModel)]="counts.adultGeneral" (ngModelChange)="onCounts()" min="0">
+                  <button type="button" class="cb cp" (click)="inc('adultGeneral')">+</button>
+                </div>
+              </td>
+
+              <td class="vt-total-cell">
+                <div class="vt-auto-val">{{ adultTotal }}</div>
+              </td>
+            </tr>
+
+            <!-- Divyang -->
+            <tr class="vt-row" *ngIf="selectedBookingType?.bookingKey !== 'general_group'">
+              <td class="vt-type">
+                <span class="vt-emoji">♿</span>
+                <div class="vt-info">
+                  <span class="vt-label">Divyang (PwD) <span class="vt-age">Above 18 yrs</span></span>
+                  <span class="vt-sub">₹ {{ responseData.divyangFee }} /ticket</span>
+                </div>
+              </td>
+
+              <td class="vt-num">
+                <div class="ctr">
+                  <button type="button" class="cb" (click)="dec('adultDivyang')" [disabled]="counts.adultDivyang === 0">−</button>
+                  <input class="ci" type="number" [(ngModel)]="counts.adultDivyang" (ngModelChange)="onCounts()" min="0">
+                  <button type="button" class="cb cp" (click)="inc('adultDivyang')">+</button>
+                </div>
+              </td>
+
+              <td class="vt-total-cell">
+                <div class="vt-auto-val">{{ divyangTotal }}</div>
+              </td>
+            </tr>
+
+            <!-- Grand Total -->
+            <tr class="vt-total">
+              <td class="vt-total-lbl"><span class="vt-emoji">🎟️</span> Grand Total</td>
+              <td class="vt-total-val">{{ getTotalGeneral() }}</td>
+              <td class="vt-total-val">
+                {{ getGrandTotal() }}
+                <span *ngIf="isGroupMode" class="grp-total-chip">
+                  {{ isGeneralGroup ? 'General' : 'Student' }} Group
+                </span>
+              </td>
+            </tr>
+
+          </tbody>
+        </table>
+      </div>
+
+      <!-- CHILD DETAILS -->
+      <div *ngIf="childTotal > 0" class="dp child-dp">
+        <div class="dp-hd">
+          <span class="dp-ico">🧒</span>
+          <h4>
+            Children Details
+            <span class="dp-badge child-badge">{{ childTotal }} children</span>
+            <span class="dp-note">Birth certificate required per child</span>
+          </h4>
+        </div>
+
+        <div class="tbl-scroll">
+          <table class="dt">
+            <thead>
+              <tr>
+                <th style="width:5%">#</th>
+                <th style="width:20%">Name *</th>
+                <th style="width:15%">DOB *</th>
+                <th style="width:17%">Certificate No.</th>
+                <th style="width:8%">Age *</th>
+                <th style="width:35%">Upload Document</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let c of childRows; let i = index">
+                <td class="sno">{{ i + 1 }}</td>
+                <td><input class="ti" type="text" [(ngModel)]="c.name" placeholder="Full name"></td>
+                <td><input class="ti ti-date" type="date" [max]="todayIso" [(ngModel)]="c.dob" (ngModelChange)="setAgeFromDob($event, c)"></td>
+                <td><input class="ti" type="text" [(ngModel)]="c.certNo" placeholder="Certificate no."></td>
+                <td><input class="ti ti-sm" type="number" [(ngModel)]="c.age" min="0" max="5" (ngModelChange)="validateChildAge(c)" placeholder="0-5"></td>
+                <td>
+                  <div class="upf" (click)="childFileRefs.toArray()[i].nativeElement.click()">
+                    <ng-container *ngIf="!c.file">
+                      <span class="up-ico">📤</span><span class="up-txt">Upload (PDF/JPG/PNG)</span>
+                    </ng-container>
+                    <ng-container *ngIf="c.file">
+                      <span class="up-ok">✓</span>
+                      <span class="up-nm">{{ c.file.name }}</span>
+                      <button type="button" class="up-rm" (click)="rmChildFile(c, $event)">×</button>
+                    </ng-container>
+                  </div>
+                  <input #childFileRef type="file" accept=".pdf,.jpg,.jpeg,.png"
+                         (change)="onChildFile($event, c)" style="display:none">
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- STUDENT DETAILS -->
+      <div *ngIf="showStudentTable" class="dp student-dp">
+        <div class="dp-hd">
+          <span class="dp-ico">🎓</span>
+          <h4>
+            Student Details
+            <span class="dp-badge student-badge">{{ studentTotal }} students</span>
+            <span class="dp-note">Individual ID required per student</span>
+          </h4>
+        </div>
+
+        <div class="tbl-scroll">
+          <table class="dt">
+            <thead>
+              <tr>
+                <th style="width:4%">#</th>
+                <th style="width:20%">Name *</th>
+                <th style="width:8%">Age *</th>
+                <th style="width:20%">ID Type *</th>
+                <th style="width:20%">ID / Certificate No. *</th>
+                <th style="width:28%">Upload Certificate</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let s of studentRows; let i = index">
+                <td class="sno">{{ i + 1 }}</td>
+                <td><input class="ti" type="text" [(ngModel)]="s.name" placeholder="Full name"></td>
+                <td><input class="ti ti-sm" type="number" [(ngModel)]="s.age" min="1" max="18" placeholder=" AGE 1-18" (ngModelChange)="s.age = clampAge($event)"></td>
+                <td>
+                  <select class="ti ti-sel" [(ngModel)]="s.idType">
+                    <option value="">— Select type —</option>
+                    <option *ngFor="let p of idTypesStudent" [value]="p.id">{{ p.type }}</option>
+                  </select>
+                </td>
+                <td><input class="ti" type="text" [(ngModel)]="s.idNumber" placeholder="ID / Certificate no."></td>
+                <td>
+                  <div class="upf" (click)="studentFileRefs.toArray()[i].nativeElement.click()">
+                    <ng-container *ngIf="!s.certFile">
+                      <span class="up-ico">📤</span><span class="up-txt">Upload Certificate</span>
+                    </ng-container>
+                    <ng-container *ngIf="s.certFile">
+                      <span class="up-ok">✓</span>
+                      <span class="up-nm">{{ s.certFile.name }}</span>
+                      <button type="button" class="up-rm" (click)="rmStudentFile(s, $event)">×</button>
+                    </ng-container>
+                  </div>
+                  <input #studentFileRef type="file" accept=".pdf,.jpg,.jpeg,.png"
+                         (change)="onStudentFile($event, s)" style="display:none">
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- DIVYANG DETAILS -->
+      <div *ngIf="showDivyangTable" class="dp divyang-dp">
+        <div class="dp-hd">
+          <span class="dp-ico">♿</span>
+          <h4>
+            Divyang (PwD) Details
+            <span class="dp-badge dvg-badge">{{ divyangRows.length }} persons</span>
+            <span class="dp-note">Disability certificate required</span>
+          </h4>
+        </div>
+
+        <div class="tbl-scroll">
+          <table class="dt">
+            <thead>
+              <tr>
+                <th style="width:4%">#</th>
+                <th style="width:18%">Name *</th>
+                <!-- <th style="width:8%">Age</th> -->
+                <th style="width:52%">Disability Certificate *</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let d of divyangRows; let i = index">
+                <td class="sno">{{ i + 1 }}</td>
+                <td><input class="ti" type="text" [(ngModel)]="d.name" placeholder="Full name"></td>
+                <!-- <td><input class="ti ti-sm" type="number" [(ngModel)]="d.age" min="0" placeholder="Age"></td> -->
+                <td>
+                  <div class="upf" (click)="divyangFileRefs.toArray()[i].nativeElement.click()">
+                    <ng-container *ngIf="!d.certFile">
+                      <span class="up-ico">📤</span><span class="up-txt">Upload certificate (PDF, JPG, PNG)</span>
+                    </ng-container>
+                    <ng-container *ngIf="d.certFile">
+                      <span class="up-ok">✓</span>
+                      <span class="up-nm">{{ d.certFile.name }}</span>
+                      <button type="button" class="up-rm" (click)="rmDivyang(d, $event)">×</button>
+                    </ng-container>
+                  </div>
+                  <input #divyangFileRef type="file" accept=".pdf,.jpg,.jpeg,.png"
+                         (change)="onDivyangFile($event, d)" style="display:none">
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Subtotal -->
+      <div *ngIf="getGrandTotal() > 0" class="subtotal-box">
+        <div class="subtotal-content">
+          <div>
+            <p class="subtotal-label">
+              Total ({{ getGrandTotal() }} visitors — {{ selectedTheme?.showType }} Show)
+            </p>
+            <p class="subtotal-amount">₹{{ getSubtotal() }}</p>
+            <p *ngIf="isGroupMode" class="discount-note">
+              ✓ Group rate applied ({{ isGeneralGroup ? 'General Group 100+' : 'Student Group 25–99' }})
+            </p>
+          </div>
+          <span class="subtotal-icon">🎟️</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ==========================
+       CONTACT INFORMATION
+  =========================== -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-left">
+        <div class="card-icon gradient-teal">👤</div>
+        <h3>Contact Information</h3>
+      </div>
+
+      <span *ngIf="isGeneralGroupBooking" class="ci-group-badge gen-badge">
+        General Group · {{ getGrandTotal() }} Visitors
+      </span>
+
+      <span *ngIf="isStudentGroupBooking" class="ci-group-badge grp-badge">
+        Student Group · {{ getGrandTotal() }} Visitors
+      </span>
+    </div>
+
+    <div class="card-body">
+
+      <!-- INDIVIDUAL -->
+      <ng-container *ngIf="selectedBookingType?.bookingKey === 'general'">
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label>Full Name *</label>
+            <div class="input-wrapper">
+              <input type="text" [(ngModel)]="contactForm.name" placeholder="Enter full name">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Phone Number *</label>
+            <div class="input-wrapper">
+             <input type="tel"
+                [(ngModel)]="contactForm.phone"
+                (ngModelChange)="contactForm.phone = normalizeMobile($event)"
+                inputmode="numeric"
+                maxlength="10"
+                placeholder="+91 XXXXX XXXXX">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Email Address <span class="opt-tag">Optional</span></label>
+            <div class="input-wrapper">
+              <input type="email" [(ngModel)]="contactForm.email" placeholder="your.email@example.com">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-top:.35rem">
+          <label>Address <span class="opt-tag">Optional</span></label>
+          <div class="input-wrapper">
+            <textarea [(ngModel)]="contactForm.address" placeholder="Your address" rows="2"></textarea>
+          </div>
+        </div>
+
+        <!-- Upload Document -->
+        <div class="contact-upload-section">
+          <div class="contact-upload-header">
+            <span class="cup-icon">📎</span>
+            <span class="cup-title">Upload Document</span>
+            <span class="opt-tag">Optional</span>
+          </div>
+
+          <div class="form-grid-2" style="margin-top:.5rem">
+            <div class="form-group">
+              <label>Document Type</label>
+              <div class="input-wrapper">
+                <select [(ngModel)]="contactForm.uploadDocType">
+                  <option value="">— Select type —</option>
+                  <option *ngFor="let p of idTypesGeneral" [value]="p.id">{{ p.type }}</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Upload File</label>
+              <div class="contact-upf" (click)="contactFileRef.click()">
+                <ng-container *ngIf="!contactForm.idFile">
+                  <span class="up-ico">📤</span>
+                  <span class="up-txt">PDF / JPG / PNG · max 5 MB</span>
+                </ng-container>
+                <ng-container *ngIf="contactForm.idFile">
+                  <span class="up-ok">✓</span>
+                  <span class="up-nm">{{ contactForm.idFile.name }}</span>
+                  <button type="button" class="up-rm" (click)="rmContactFile($event)">×</button>
+                </ng-container>
+              </div>
+
+              <input #contactFileRef type="file" accept=".pdf,.jpg,.jpeg,.png"
+                     (change)="onContactFile($event)" style="display:none">
+            </div>
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- STUDENT GROUP -->
+      <ng-container *ngIf="selectedBookingType?.bookingKey === 'student_group' || selectedBookingType?.bookingKey === 'student_group100'">
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label>Full Name *</label>
+            <div class="input-wrapper">
+              <input type="text" [(ngModel)]="groupInfo.fullName" placeholder="Contact person full name">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Mobile Number *</label>
+            <div class="input-wrapper">
+              <input type="tel"
+                [(ngModel)]="groupInfo.mobile"
+                (ngModelChange)="groupInfo.mobile = normalizeMobile($event)"
+                inputmode="numeric"
+                maxlength="10"
+                placeholder="10-digit mobile">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>School Name *</label>
+            <div class="input-wrapper">
+              <input type="text" [(ngModel)]="groupInfo.schoolName" placeholder="Enter school / college name">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Email Address <span class="opt-tag">Optional</span></label>
+            <div class="input-wrapper">
+              <input type="email" [(ngModel)]="groupInfo.email" placeholder="email@example.com">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-top:.35rem">
+          <label>School Address *</label>
+          <div class="input-wrapper">
+            <textarea [(ngModel)]="groupInfo.schoolAddress" placeholder="Enter school / college address" rows="2"></textarea>
+          </div>
+        </div>
+
+        <div class="mandatory-upload-row">
+          <div class="mandatory-upload-label">
+            <span class="mand-icon">📎</span>
+            <span>Certificate / Letter</span>
+            <span class="mand-tag">Required</span>
+          </div>
+
+          <div style="margin-top:.4rem">
+            <div class="contact-upf mandatory-upf" (click)="grpNormalFileRef.click()">
+              <ng-container *ngIf="!groupInfo.certFile">
+                <span class="up-ico">📤</span>
+                <span class="up-txt">Upload Certificate or School Letter · PDF / JPG / PNG</span>
+              </ng-container>
+              <ng-container *ngIf="groupInfo.certFile">
+                <span class="up-ok">✓</span>
+                <span class="up-nm">{{ groupInfo.certFile.name }}</span>
+                <button type="button" class="up-rm" (click)="rmGrpCert($event)">×</button>
+              </ng-container>
+            </div>
+
+            <input #grpNormalFileRef type="file" accept=".pdf,.jpg,.jpeg,.png"
+                   (change)="onGrpCert($event)" style="display:none">
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- GENERAL GROUP -->
+      <ng-container *ngIf="selectedBookingType?.bookingKey === 'general_group'">
+        <div class="grp-section-label">👤 Group Details</div>
+
+        <div class="form-group">
+          <label>Full Name *</label>
+          <div class="input-wrapper">
+            <input type="text" [(ngModel)]="groupInfo.leaderName" placeholder="Full name">
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label>Mobile Number *</label>
+            <div class="input-wrapper">
+              <input type="tel"
+                [(ngModel)]="groupInfo.mobile"
+                (ngModelChange)="groupInfo.mobile = normalizeMobile($event)"
+                inputmode="numeric"
+                maxlength="10"
+                placeholder="10-digit mobile">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Email Address <span class="opt-tag">Optional</span></label>
+            <div class="input-wrapper">
+              <input type="email" [(ngModel)]="groupInfo.email" placeholder="email@example.com">
+            </div>
+          </div>
+        </div>
+
+        <div class="grp-section-label" style="margin-top:.45rem">🏢 Organisation Details</div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label>Organisation Name *</label>
+            <div class="input-wrapper">
+              <input type="text" [(ngModel)]="groupInfo.orgName" placeholder="Company / Organisation name">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Organisation Address *</label>
+            <div class="input-wrapper">
+              <input type="text" [(ngModel)]="groupInfo.address" placeholder="Full address">
+            </div>
+          </div>
+        </div>
+
+        <div class="mandatory-upload-row">
+          <div class="mandatory-upload-label">
+            <span class="mand-icon">📎</span>
+            <span>Upload Group Leader Identity</span>
+            <span class="mand-tag">Required</span>
+          </div>
+
+          <div class="form-grid-2" style="margin-top:.4rem">
+            <div class="form-group">
+              <label>Document Type *</label>
+              <div class="input-wrapper">
+                <select [(ngModel)]="groupInfo.docType">
+                  <option value="">— Select document type —</option>
+                  <option value="org_letter">Organisation Letter</option>
+                  <option value="aadhar">Aadhar Card</option>
+                  <option value="pan">PAN Card</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Upload File *</label>
+              <div class="contact-upf mandatory-upf" (click)="genGrpFileRef.click()">
+                <ng-container *ngIf="!groupInfo.certFile">
+                  <span class="up-ico">📤</span>
+                  <span class="up-txt">PDF / JPG / PNG · max 5 MB</span>
+                </ng-container>
+                <ng-container *ngIf="groupInfo.certFile">
+                  <span class="up-ok">✓</span>
+                  <span class="up-nm">{{ groupInfo.certFile.name }}</span>
+                  <button type="button" class="up-rm" (click)="rmGrpCert($event)">×</button>
+                </ng-container>
+              </div>
+
+              <input #genGrpFileRef type="file" accept=".pdf,.jpg,.jpeg,.png"
+                     (change)="onGrpCert($event)" style="display:none">
+            </div>
+          </div>
+        </div>
+      </ng-container>
+
+    </div>
+  </div>
+
+  <!-- ==========================
+       ACTIONS (continue)
+  =========================== -->
+  <div class="nav-actions">
+    <div class="confirm-btn-wrap">
+      <button
+        type="button"
+        class="btn btn-success btn-confirm"
+        [disabled]="!canProceed()"
+        (click)="onSaveBookingData()">
+
+        <span class="btn-confirm-icon">→</span>
+        <span>Continue to Payment</span>
+        <span *ngIf="getSubtotal() > 0" class="btn-confirm-amount">₹{{ getSubtotal() }}</span>
+      </button>
+
+      <p *ngIf="!canProceed()" class="confirm-hint">
+        ⚠️ {{ getProceedBlockReason() }}
+      </p>
+    </div>
+  </div>
+
+  <div class="bk-loader-backdrop" *ngIf="isSaving">
+    <div class="bk-loader">
+      <!-- From Uiverse.io by barisdogansutcu -->
+      <svg viewBox="25 25 50 50">
+        <circle r="20" cy="50" cx="50"></circle>
+      </svg>
+    </div>
+  </div>
+
+</div>

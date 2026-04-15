@@ -1,0 +1,349 @@
+<div class="sbr-page">
+
+  <!-- Page header -->
+  <div class="sbr-page-header">
+    <div>
+      <h1 class="sbr-page-title">⭐ Special Show Requests</h1>
+      <p class="sbr-page-sub">View approved bookings and collect payments</p>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="sbr-tabs">
+    <label class="sbr-tab" [class.sbr-tab-active]="activeTab==='Approved'">
+      <input type="radio" name="tab" value="Approved" [(ngModel)]="activeTab">
+      <span class="sbr-tab-dot sbr-dot-approved"></span>
+      Approved
+      <span class="sbr-tab-badge sbr-badge-approved">{{ approvedList.length }}</span>
+    </label>
+    <label class="sbr-tab" [class.sbr-tab-active]="activeTab==='Rejected'">
+      <input type="radio" name="tab" value="Rejected" [(ngModel)]="activeTab">
+      <span class="sbr-tab-dot sbr-dot-rejected"></span>
+      Rejected
+      <span class="sbr-tab-badge sbr-badge-rejected">{{ rejectedList.length }}</span>
+    </label>
+  </div>
+
+  <!-- Empty -->
+  <div *ngIf="activeList.length === 0" class="sbr-empty">
+    <div class="sbr-empty-icon">📭</div>
+    <p>No {{ activeTab === 'Approved' ? 'approved' : 'rejected' }} requests</p>
+  </div>
+
+  <!-- Table -->
+  <div class="sbr-table-wrap" *ngIf="activeList.length > 0">
+    <table class="sbr-table">
+      <thead>
+        <tr>
+          <th>Request ID</th>
+           <th>Group Type</th>
+          <th>Organisation</th>
+          <th>Contact</th>
+          <th>Group</th>
+          <th>Show Date</th>
+          <th>Show Time</th>
+          <th>Documents</th>
+            
+          <th>Amount</th>
+          <th>Pay Mode</th>
+          <th>Status</th>
+          <th>Payment</th>
+          <th>Action</th>
+       
+        </tr>
+      </thead>
+      <tbody>
+        <ng-container *ngFor="let req of activeList">
+
+          <!-- Main row -->
+          <tr [class.sbr-row-active]="isExpanded(req) || showPaymentBox[req.id]">
+            <td class="sbr-td-id">{{ req.id }}</td>
+            <td>{{ req.groupType || '—' }}</td>
+            <td>
+              <div class="sbr-td-org">{{ req.orgName }}</div>
+              <div class="sbr-td-sub">{{ req.submittedAt }}</div>
+            </td>
+            <td>
+              <div class="sbr-td-name">{{ req.contactPerson }}</div>
+              <div class="sbr-td-sub">+91 {{ req.mobile }}</div>
+            </td>
+            <td class="sbr-td-center">{{ req.groupStrength }}</td>
+            <td class="sbr-td-date">{{ formatDate(req.approvalDate || req.preferredDate) }}</td>
+            <td>{{ req.approvalTime || req.preferredTime }}</td>
+    
+            <td class="sbr-td-center">
+              <span class="sbr-doc-badge" [class.sbr-doc-badge-empty]="req.uploadedDocs.length === 0">
+                📎 {{ req.uploadedDocs.length }}
+              </span>
+            </td>
+            
+            <td>
+              <strong class="sbr-amount">₹{{ req.paymentAmount }}</strong>
+            </td>
+
+            <!-- Pay Mode column -->
+            <!-- <td>
+              <span class="sbr-paymode-badge"
+                    [class.sbr-paymode-cash]="req.paymentDoneByStaff && req.paymentMode === 'Cash'"
+                    [class.sbr-paymode-upi]="req.paymentDoneByStaff && req.paymentMode === 'UPI'">
+                {{ req.paymentDoneByStaff
+                    ? (req.paymentMode === 'Cash' ? '💵 Cash' : '📱 UPI')
+                    : req.paymentStatus === 'Waived' ? '🎁 Waived'
+                    : '—' }}
+              </span>
+            </td> -->
+
+            <td>
+  <span class="sbr-paymode-badge"
+        [class.sbr-paymode-cash]="req.paymentDoneByStaff && req.paymentMode === 'CASH'"
+        [class.sbr-paymode-upi]="req.paymentDoneByStaff && req.paymentMode === 'ONLINE'">
+
+    {{
+      req.paymentDoneByStaff
+        ? (req.paymentMode === 'CASH' ? '💵 Cash' : '📱 Online')
+        : req.paymentStatus === 'WAIVED'
+        ? '🎁 Waived'
+        : '—'
+    }}
+
+  </span>
+</td>
+
+<td>
+  <span class="sbr-pay-badge" [ngClass]="getPayClass(req.paymentStatus)">
+    {{
+      req.paymentStatus === 'PAID'   ? '✅ Paid' :
+      req.paymentStatus === 'WAIVED' ? '🎁 Waived' :
+      '⏳ Pending'
+    }}
+  </span>
+</td>
+
+            <!-- Payment Status column -->
+            <!-- <td>
+              <span class="sbr-pay-badge" [ngClass]="getPayClass(req.paymentStatus)">
+                {{ req.paymentStatus === 'Paid' ? '✅ Paid'
+                 : req.paymentStatus === 'Waived' ? '🎁 Waived'
+                 : '⏳ Pending' }}
+              </span>
+            </td> -->
+
+            <!-- Payment Action column -->
+            <td class="sbr-td-payment-action">
+
+              <!-- Already collected -->
+              <ng-container *ngIf="req.paymentDoneByStaff">
+                <div class="sbr-collected-info">
+                  <span class="sbr-collected-badge">✅ Collected</span>
+                  <div class="sbr-collected-sub">by {{ req.staffPaymentDoneBy }}</div>
+                  <div class="sbr-collected-sub">{{ req.staffPaymentDoneAt }}</div>
+                </div>
+              </ng-container>
+
+              <!-- Waived -->
+              <ng-container *ngIf="req.paymentStatus === 'WAIVED' && !req.paymentDoneByStaff">
+                <span class="sbr-waived-inline-badge">🎁 Waived</span>
+              </ng-container>
+
+              <!-- Pending + Approved → Collect button -->
+              <ng-container *ngIf="req.paymentStatus === 'PENDING' && req.status === 'Approved' && !req.paymentDoneByStaff">
+                <button class="sbr-collect-btn"
+                        [class.sbr-collect-btn-cancel]="showPaymentBox[req.id]"
+                        (click)="togglePaymentBox(req)">
+                  {{ showPaymentBox[req.id] ? '✕ Cancel' : '💰 Collect' }}
+                </button>
+              </ng-container>
+
+              <!-- Rejected -->
+              <ng-container *ngIf="req.status === 'Rejected'">
+                <span class="sbr-na-text">—</span>
+              </ng-container>
+
+            </td>
+
+            <!-- View button -->
+            <td>
+              <button class="sbr-view-btn" (click)="viewDetail(req)"
+                      [class.sbr-view-btn-active]="isExpanded(req)">
+                {{ isExpanded(req) ? '▲ Close' : '👁 View' }}
+              </button>
+            </td>
+                    
+          </tr>
+          
+
+          <!-- Quick Payment inline row -->
+          <tr *ngIf="showPaymentBox[req.id]" class="sbr-quick-pay-tr">
+            <td colspan="12" class="sbr-quick-pay-td">
+              <div class="sbr-quick-pay-box">
+
+                <div class="sbr-quick-pay-header">
+                  <div class="sbr-quick-pay-title">
+                    💰 Collect Payment &nbsp;·&nbsp;
+                    <span class="sbr-quick-pay-org">{{ req.orgName }}</span>
+                  </div>
+                  <div class="sbr-quick-pay-amount">₹{{ req.paymentAmount }}</div>
+                </div>
+
+                <div class="sbr-pay-fields">
+
+                  <!-- Payment Mode -->
+                  <div class="sbr-admin-field-wrap">
+                    <label class="sbr-admin-lbl">💰 Payment Mode <span style="color:#dc2626">*</span></label>
+                    <select class="sbr-admin-input" [(ngModel)]="req.staffPaymentMode">
+                      <option *ngFor="let pm of payModes" [value]="pm">{{ pm }}</option>
+                    </select>
+                  </div>
+
+
+                </div>
+
+                <div class="sbr-pay-collect-actions">
+                  <button class="sbr-btn sbr-btn-ghost" (click)="togglePaymentBox(req)">✕ Cancel</button>
+                  <button class="sbr-btn sbr-btn-pay-confirm"
+                          (click)="confirmPayment(req)"
+                          [disabled]="!isPaymentValid(req)">
+                    ✅ Confirm Payment Collected
+                  </button>
+                </div>
+
+              </div>
+            </td>
+          </tr>
+
+          <!-- Full Detail row -->
+          <tr *ngIf="isExpanded(req)" class="sbr-detail-tr">
+            <td colspan="12" class="sbr-detail-td">
+              <div class="sbr-inline-detail">
+
+                <div class="sbr-inline-detail-header">
+                  <div class="sbr-inline-detail-id">
+                    📋 {{ req.id }} &nbsp;·&nbsp; Submitted {{ req.submittedAt }}
+                  </div>
+                  <span class="sbr-status-pill sbr-status-lg"
+                        [class.sbr-pill-approved]="req.status==='Approved'"
+                        [class.sbr-pill-rejected]="req.status==='Rejected'">
+                    {{ req.status === 'Approved' ? '✅ Booking Approved' : '❌ Booking Rejected' }}
+                  </span>
+                  <button class="sbr-close-detail-btn" (click)="closeDetail()">✕ Close</button>
+                </div>
+
+                <div class="sbr-detail-grid">
+
+                  <!-- COL 1 – Applicant -->
+                  <div class="sbr-detail-box">
+                    <div class="sbr-detail-box-title">🏢 Applicant Information</div>
+                    <div class="sbr-dr"><span>Organisation</span><strong>{{ req.orgName }}</strong></div>
+                    <div class="sbr-dr"><span>Contact Person</span><strong>{{ req.contactPerson }}</strong></div>
+                    <div class="sbr-dr"><span>Mobile</span><strong>📱 +91 {{ req.mobile }}</strong></div>
+                    <div class="sbr-dr"><span>Email</span><strong>✉️ {{ req.email }}</strong></div>
+                    <div class="sbr-dr"><span>ID Type</span><strong>🪪 {{ req.idType }}</strong></div>
+                    <div class="sbr-dr"><span>Group Strength</span><strong>👥 {{ req.groupStrength }} persons</strong></div>
+                    <div class="sbr-dr"><span>Address</span><strong>{{ req.addressLine }}, {{ req.city }}, {{ req.state }} - {{ req.pincode }}</strong></div>
+                    <div class="sbr-dr"><span>Group Type</span><strong>{{ req.groupType || '—' }}</strong></div>
+                    <div class="sbr-dr-divider"></div>
+                    <div class="sbr-detail-box-subtitle">📁 Documents</div>
+                    <div *ngIf="req.uploadedDocs.length > 0" class="sbr-docs-inline">
+                      <div class="sbr-doc-item" *ngFor="let doc of req.uploadedDocs">
+                        <span class="sbr-doc-icon">{{ getFileIcon(doc.name) }}</span>
+                        <div class="sbr-doc-info">
+                          <a [href]="doc.url" target="_blank" class="sbr-doc-name">{{ doc.name }}</a>
+                          <span class="sbr-doc-size">{{ doc.size }}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div *ngIf="req.uploadedDocs.length === 0" class="sbr-docs-empty">
+                      <span>📂</span> No documents attached
+                    </div>
+                  </div>
+
+                  <!-- COL 2 – Show Details -->
+                  <div class="sbr-detail-box">
+                    <div class="sbr-detail-box-title">🎬 Show Details</div>
+                    <div class="sbr-dr"><span>Show Name</span><strong>🌌 {{ req.showName }}</strong></div>
+                    <div class="sbr-dr"><span>2D / 3D</span><strong>🎞️ {{ req.showFormat }} Show</strong></div>
+                    <div class="sbr-dr"><span>Preferred Date</span><strong>📅 {{ formatDate(req.preferredDate) }}</strong></div>
+                    <div class="sbr-dr"><span>Preferred Time</span><strong>🕐 {{ req.preferredTime }}</strong></div>
+                    <div class="sbr-dr"><span>Language</span><strong>🗣 {{ req.language }}</strong></div>
+                    <div class="sbr-dr" *ngIf="req.remarks"><span>Remarks</span><strong>{{ req.remarks }}</strong></div>
+                    <div class="sbr-dr-divider"></div>
+                  </div>
+
+                  <!-- COL 3 – Payment Summary -->
+                  <div class="sbr-detail-box sbr-payment-box">
+                    <div class="sbr-detail-box-title">💳 Payment Summary</div>
+                    <div class="sbr-dr"><span>Amount</span><strong class="sbr-amount-lg">₹{{ req.paymentAmount }}</strong></div>
+                    <div class="sbr-dr">
+                      <span>Status</span>
+                      <strong>
+                        <span class="sbr-pay-badge" [ngClass]="getPayClass(req.paymentStatus)">
+                          {{ req.paymentStatus === 'PAID' ? '✅ Paid'
+                           : req.paymentStatus === 'WAIVED' ? '🎁 Waived'
+                           : '⏳ Pending' }}
+                        </span>
+                      </strong>
+                    </div>
+
+                    <!-- Payment collected details -->
+                    <ng-container *ngIf="req.paymentDoneByStaff">
+                      <div class="sbr-dr-divider"></div>
+                      <div class="sbr-detail-box-subtitle">✅ Payment Collected</div>
+                      <div class="sbr-dr">
+                        <span>Mode</span>
+                        <strong>
+                          <span class="sbr-paymode-badge"
+                                [class.sbr-paymode-cash]="req.paymentMode === 'CASH'"
+                                [class.sbr-paymode-upi]="req.paymentMode === 'ONLINE'">
+                            {{ req.paymentMode === 'CASH' ? '💵 Cash' : '📱 ONLINE' }}
+                          </span>
+                        </strong>
+                      </div>
+                      <div class="sbr-dr" *ngIf="req.transactionId">
+                        <span>Txn ID</span><strong>{{ req.transactionId }}</strong>
+                      </div>
+                      <div class="sbr-dr">
+                        <span>Date</span><strong>{{ formatDate(req.paymentDate) }}</strong>
+                      </div>
+                      <div class="sbr-pay-done-info">
+                        ✅ Collected by <strong>{{ req.staffPaymentDoneBy }}</strong> · {{ req.staffPaymentDoneAt }}
+                      </div>
+                    </ng-container>
+
+                    <!-- Waived -->
+                    <ng-container *ngIf="req.paymentStatus === 'WAIVED' && !req.paymentDoneByStaff">
+                      <div class="sbr-dr-divider"></div>
+                      <div class="sbr-waived-note">🎁 Payment has been waived by admin. No collection required.</div>
+                    </ng-container>
+
+                    <!-- Collect button inside detail panel -->
+                    <div *ngIf="req.paymentStatus === 'PENDING' && req.status === 'Approved' && !req.paymentDoneByStaff"
+                         style="margin-top:.55rem">
+                      <button class="sbr-pay-btn"
+                              (click)="togglePaymentBox(req)"
+                              [class.sbr-pay-btn-active]="showPaymentBox[req.id]">
+                        💰 {{ showPaymentBox[req.id] ? 'Cancel Payment' : 'Collect Payment' }}
+                      </button>
+                    </div>
+                  </div>
+
+                </div><!-- /detail grid -->
+
+                <!-- Rejection note -->
+                <div *ngIf="req.status==='Rejected' && req.rejectionNote" class="sbr-rej-display">
+                  <span class="sbr-rej-icon">❌</span>
+                  <div>
+                    <div class="sbr-rej-title">Rejection Reason</div>
+                    <div class="sbr-rej-text">{{ req.rejectionNote }}</div>
+                  </div>
+                </div>
+
+              </div>
+            </td>
+          </tr>
+
+        </ng-container>
+      </tbody>
+    </table>
+  </div>
+
+</div>

@@ -1,0 +1,220 @@
+<div class="page-container">
+  <div class="card shadow-sm p-3 small-font">
+
+    <!-- Header -->
+    <div class="header-box p-3 rounded text-center mb-2 shadow-sm">
+      <h3 class="text-center mb-1">Manage Planetarium Shows</h3>
+
+    </div>
+
+
+    <div class="bg-light p-2 mb-3 rounded shadow-sm">
+      <h5 class="mb-0">Add New Show:</h5>
+    </div>
+
+    <!-- Add Show Form -->
+    <!-- <div class="card shadow-sm p-3 mb-4"> -->
+    <div>
+      <form class="row g-3" (ngSubmit)="saveShow()">
+
+        <div class="col-12 col-md-6">
+          <label class="form-label">Planetarium:</label>
+          <select class="form-select form-select-sm bg-light" [(ngModel)]="selectedPlanetariumId"
+            name="selectedPlanetariumId" (change)="onPlanetariumChange()" required>
+            <option *ngFor="let p of planetariums" [value]="p.planetariumId">
+              {{ p.name }}
+            </option>
+          </select>
+        </div>
+
+        <div class="col-12 col-md-6">
+          <label class="form-label">Auditorium:</label>
+          <select class="form-select form-select-sm bg-light" [(ngModel)]="selectedAuditoriumId"
+            name="selectedAuditoriumId" required>
+            <option *ngFor="let a of auditoriums" [value]="a.auditoriumId">
+              {{ a.auditoriumName }}
+            </option>
+          </select>
+        </div>
+
+        <div class="col-12 col-md-4">
+          <label class="form-label">Show Title:</label>
+          <input type="text" class="form-control form-control-sm" placeholder="Enter show title"
+            [(ngModel)]="show.showName" name="showName" required>
+        </div>
+
+        <div class="col-12 col-md-4">
+          <label class="form-label">Duration (Minutes):</label>
+          <input type="number" class="form-control form-control-sm" placeholder="e.g. 120"
+            [(ngModel)]="show.durationMinutes" name="durationMinutes" required>
+        </div>
+
+        <div class="col-12 col-md-4">
+          <label class="form-label">Category:</label>
+          <select class="form-select form-select-sm" [(ngModel)]="show.showCategory" name="showCategory" required>
+            <option *ngFor="let a of category" [value]="a.type">
+              {{ a.type }}
+            </option>
+          
+          </select>
+        </div>
+
+        <div class="col-12 col-md-4">
+          <label class="form-label">Language:</label>
+          <select class="form-select form-select-sm" [(ngModel)]="show.showLanguage" name="showLanguage" required>
+            <option *ngFor="let a of language" [value]="a.type">
+              {{ a.type }}
+            </option>
+          </select>
+        </div>
+
+        <div class="col-12 col-md-4">
+          <label class="form-label">Type:</label>
+          <select class="form-select form-select-sm" [(ngModel)]="show.showType" name="showType" required>
+             <option *ngFor="let a of dimension" [value]="a.type">
+              {{ a.type }}
+            </option>
+          </select>
+        </div>
+
+        <div class="col-12 col-md-4">
+          <label class="form-label">Status:</label>
+          <select class="form-select form-select-sm" [(ngModel)]="show.status" name="status" required>
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+          </select>
+        </div>
+
+        <div class="col-12">
+          <label class="form-label">Description:</label>
+          <textarea class="form-control form-control-sm" rows="2" [(ngModel)]="show.description" name="description"
+            required></textarea>
+        </div>
+
+        <!-- Show Times Table -->
+        <div class="table-responsive mb-4">
+          <table class="auditorium-table table table-bordered">
+            <thead class="table-dark">
+              <tr>
+                <th>Sr.No</th>
+                <!-- <th>Show Name</th> -->
+                <th>Time</th>
+                <th>Weekdays</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let st of showTimes; let i = index">
+                <td>{{ i + 1 }}</td>
+                <!-- <td>{{ show.showName }}</td> -->
+                <td> {{ formatTime(st.showTime) }}</td>
+                <td>
+                  <div class="d-flex flex-wrap">
+                    <div *ngFor="let day of weekDays" class="form-check me-3">
+                      <input type="checkbox" class="form-check-input" [value]="day.id"
+                        (change)="toggleDay(st, day.id, $event)" [checked]="st.selectedDays?.includes(day.id)">
+                      <label class="form-check-label">{{ day.name }}</label>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <button class="btn btn-sm btn-danger" (click)="deleteStartTime(st.id)">Remove</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+
+        <div class="actions">
+          <button type="submit">
+            {{ isEditMode ? 'Update Show' : 'Save Show' }}
+          </button>
+        </div>
+
+      </form>
+    </div>
+
+    <!-- Show List Table -->
+    <div>
+      <!-- <div class="card shadow-sm p-3"> -->
+      <div class="bg-light p-2 mb-3 rounded shadow-sm">
+        <h5 class="mb-0">Saved Show List :</h5>
+      </div>
+
+      <div class="table-responsive">
+        <table class="auditorium-table">
+          <thead>
+            <tr>
+              <th class="fw-semibold">Sr.No</th>
+              <th class="fw-semibold">Show Title</th>
+              <th lass="fw-semibold">Duration (min)</th>
+              <th class="fw-semibold">Category</th>
+              <th class="fw-semibold">Language</th>
+              <th class="fw-semibold">Type</th>
+              <th class="fw-semibold">Status</th>
+              <th class="fw-semibold">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let show of shows | paginate: { itemsPerPage: 5, currentPage: p }; let i = index">
+              <td>{{(p - 1) * 5 + i + 1}}</td>
+              <td class="fw-semibold">{{ show.showName }}</td>
+              <td class="fw-semibold">{{ show.durationMinutes }}</td>
+              <td class="fw-semibold">{{ show.showCategory }}</td>
+              <td class="fw-semibold">{{ show.showLanguage }}</td>
+              <td class="fw-semibold">{{ show.showType }}</td>
+              <td class="fw-semibold">{{ show.status }}</td>
+              <td class="fw-semibold d-flex gap-2" style="width:200px;">
+                <button class="btn btn-outline-warning btn-sm" (click)="editShow(show)">Edit</button>
+                <button class="btn btn-outline-danger btn-sm" (click)="deleteShow(show.showId!)">Delete</button>
+                <button class="btn btn-outline-danger btn-sm" (click)="showDetails(show)">Show Details</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+      </div>
+      <pagination-controls class="mt-3 text-right" (pageChange)="p = $event"></pagination-controls>
+    </div>
+
+    <!-- Show Week Details Table -->
+    <div *ngIf="isShowDetail">
+      <!-- <div class="card shadow-sm p-3"> -->
+      <div class="bg-light p-2 mb-3 rounded shadow-sm">
+        <h5 class="mb-0">
+          Show Details : {{ selectedShow?.showName }} ({{ selectedShow?.showCategory }} )
+        </h5>
+        <p>Show Type: {{ selectedShow?.showType }} | Language: {{ selectedShow?.showLanguage }} | Duration : {{
+          selectedShow?.durationMinutes }}</p>
+        <button class="btn btn-outline-primary btn-sm me-1" (click)="close()">close</button>
+      </div>
+
+      <div class="table-responsive">
+        <table class="auditorium-table">
+          <thead>
+            <tr>
+              <th class="fw-semibold">Sr.No</th>
+              <th class="fw-semibold">Show Title</th>
+              <th lass="fw-semibold">WeekDay</th>
+              <th class="fw-semibold">Start Time</th>
+
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              *ngFor="let show of showWeekAndTimeDetails ; let i = index">
+              <td>{{ i + 1}}</td>
+              <td class="fw-semibold">{{ show.showFullDetails }}</td>
+              <td class="fw-semibold">{{ show.name }}</td>
+              <td class="fw-semibold">{{ show.startTime }}</td>
+
+            </tr>
+          </tbody>
+        </table>
+
+      </div>
+
+    </div>
+  </div>
+</div>

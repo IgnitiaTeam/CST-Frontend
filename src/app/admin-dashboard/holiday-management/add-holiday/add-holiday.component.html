@@ -1,0 +1,53 @@
+<div class="card shadow-sm p-4 small-font">
+
+  <!-- Header -->
+  <h5 class="fw-bold text-primary mb-4">Add Holiday</h5>
+
+ <form (ngSubmit)="submitForm()" #holidayForm="ngForm">
+
+    <div class="row">
+
+        <div class="col-md-6 mb-3">
+      <label class="form-label">Holiday Date</label>
+      <input type="date"
+             class="form-control form-control-sm"
+             [(ngModel)]="holiday.holidayDate"
+             name="date"
+             required>
+    </div>
+
+    <div class="col-md-6 mb-3">
+      <label class="form-label">Type</label>
+      <select class="form-select form-select-sm"
+              [(ngModel)]="holiday.holidayTypeCode"
+              name="holidayTypeCode"
+              required>
+        <option value="" disabled>Select type</option>
+        <option *ngFor="let type of holidayTypes"
+                [value]="type.holidayTypeCode">
+          {{ type.holidayTypeName }}
+        </option>
+      </select>
+    </div>
+
+    </div>
+
+    <!-- Description -->
+      <div class="mb-3">
+    <label class="form-label">Description</label>
+    <textarea class="form-control form-control-sm"
+              rows="3"
+              [(ngModel)]="holiday.description"
+              name="description"
+              required></textarea>
+      </div>
+
+    <!-- Submit -->
+    <div class="text-end">
+      <button type="submit" class="btn btn-primary btn-sm px-4" >
+        Add Holiday
+      </button>
+    </div>
+
+  </form>
+</div>
